@@ -1,0 +1,34 @@
+name: Build Precompiled KalaiScope Standalone Bundle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Alpine standalone bundle
+        run: |
+          cp Dockerfile.builder.dockerignore .dockerignore
+          docker build -f Dockerfile.builder -t kalaiscope-bundle .
+          mkdir -p /tmp/out
+          cid=$(docker create kalaiscope-bundle)
+          docker cp "$cid:/bundle/." /tmp/out/
+          docker rm "$cid"
+          tar -czf kalaiscope-standalone-alpine.tar.gz -C /tmp/out .
+          ls -lh kalaiscope-standalone-alpine.tar.gz
+
+      - name: Publish to GitHub Release v1.6.3
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.6.3 >/dev/null 2>&1; then
+            gh release upload v1.6.3 kalaiscope-standalone-alpine.tar.gz --clobber
+          else
+            gh release create v1.6.3 kalaiscope-standalone-alpine.tar.gz --title "KalaiScope v1.6.3 Alpine Standalone Bundle" --notes "Precompiled Next.js standalone bundle for Render 512 MB Free Tier deployment."
+          fi

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="KalaiScope mark">
+  <defs>
+    <linearGradient id="ks-bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171133" />
+      <stop offset="55%" stop-color="#2c1669" />
+      <stop offset="100%" stop-color="#4c1d95" />
+    </linearGradient>
+    <linearGradient id="ks-wave-glow" x1="20" y1="64" x2="108" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a78bfa" />
+      <stop offset="50%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#60a5fa" />
+    </linearGradient>
+  </defs>
+
+  <!-- Optical Squircle Housing -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#ks-bg)" />
+  <rect x="5" y="5" width="118" height="118" rx="27" stroke="#8b5cf6" stroke-opacity="0.45" stroke-width="2" />
+
+  <!-- Subtle Outer Scope Ring -->
+  <circle cx="64" cy="64" r="42" stroke="#c4b5fd" stroke-opacity="0.22" stroke-width="2" />
+
+  <!-- 6 Kaleidoscope Facets representing Professor, TA & 4 AI Peers -->
+  <g fill-opacity="0.92">
+    <!-- Top: Violet -->
+    <polygon points="64,20 75,39 64,46 53,39" fill="#a78bfa" />
+    <!-- Top-Right: Faculty Blue -->
+    <polygon points="102,42 91,61 79,55 80,41" fill="#3b82f6" />
+    <!-- Bottom-Right: TA Emerald -->
+    <polygon points="102,86 80,87 79,73 91,67" fill="#10b981" />
+    <!-- Bottom: Amber -->
+    <polygon points="64,108 53,89 64,82 75,89" fill="#f59e0b" />
+    <!-- Bottom-Left: Cyan -->
+    <polygon points="26,86 37,67 49,73 48,87" fill="#06b6d4" />
+    <!-- Top-Left: Coral Rose -->
+    <polygon points="26,42 48,41 49,55 37,61" fill="#f43f5e" />
+  </g>
+
+  <!-- Inner Aperture Shield -->
+  <circle cx="64" cy="64" r="24" fill="#110c27" fill-opacity="0.88" stroke="#c4b5fd" stroke-opacity="0.32" stroke-width="1.5" />
+
+  <!-- Oscilloscope / Storytelling Signal Wave -->
+  <path
+    d="M 22 65 L 38 65 C 44 65 47 38 53 38 C 59 38 62 90 68 90 C 74 90 78 49 84 49 C 89 49 92 65 98 65 L 106 65"
+    stroke="url(#ks-wave-glow)"
+    stroke-width="6.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M 22 65 L 38 65 C 44 65 47 38 53 38 C 59 38 62 90 68 90 C 74 90 78 49 84 49 C 89 49 92 65 98 65 L 106 65"
+    stroke="#ffffff"
+    stroke-opacity="0.92"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
