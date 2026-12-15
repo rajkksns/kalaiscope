@@ -1,9 +1,16 @@
 FROM node:22-alpine
 WORKDIR /app
-# release-stamp: v1.6.3-free-llm-sharding-20261215c
+
+ARG RELEASE_TAG=v1.6.4
+ARG TARBALL_SHA256=beb2c0793c2a21ad2ee4e05620037e2ad98f75e836d541b063ed3f8f8702e3e7
+ENV KALAISCOPE_RELEASE=${RELEASE_TAG}
 
 RUN apk add --no-cache libc6-compat cairo pango jpeg giflib librsvg ttf-dejavu fontconfig curl tar && \
-    curl -fsSL https://github.com/rajkksns/kalaiscope/releases/download/v1.6.3/kalaiscope-standalone-alpine.tar.gz | tar -xz -C /app && \
+    echo "Fetching KalaiScope ${RELEASE_TAG} (${TARBALL_SHA256})" && \
+    curl -fsSL "https://github.com/rajkksns/kalaiscope/releases/download/${RELEASE_TAG}/kalaiscope-standalone-alpine.tar.gz" -o /tmp/bundle.tar.gz && \
+    echo "${TARBALL_SHA256}  /tmp/bundle.tar.gz" | sha256sum -c - && \
+    tar -xzf /tmp/bundle.tar.gz -C /app && \
+    rm -f /tmp/bundle.tar.gz && \
     mkdir -p /app/data && \
     chown -R node:node /app
 
