@@ -1,6 +1,6 @@
 FROM node:22-alpine
 WORKDIR /app
-# release-stamp: v1.6.3-optical-studio-20261215b
+# release-stamp: v1.6.3-free-llm-sharding-20261215c
 
 RUN apk add --no-cache libc6-compat cairo pango jpeg giflib librsvg ttf-dejavu fontconfig curl tar && \
     curl -fsSL https://github.com/rajkksns/kalaiscope/releases/download/v1.6.3/kalaiscope-standalone-alpine.tar.gz | tar -xz -C /app && \

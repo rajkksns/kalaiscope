@@ -1,3 +1,7 @@
+# OpenMAIC / KalaiScope Model Configuration
+# Sharded free-tier Google Gemini routing + pre-authorized Gemini TTS + keyless OVHcloud backup.
+# Verified against free-llm-apis (open-free-llm-api/awesome-freellm-apis) and live API probes.
+
 allowUserKeys: false
 
 providers:
@@ -5,10 +9,13 @@ providers:
     preset: google
     apiKey: ${GOOGLE_API_KEY}
     models:
+      - gemini-3.8-flash
+      - gemini-3.7-flash
+      - gemini-4-hydrogen
       - gemini-3.5-flash-lite
       - gemini-3-flash-preview
       - gemini-3.1-flash-lite
-      - gemini-3.5-flash
+
   google-image:
     preset: nano-banana
     apiKey: ${GOOGLE_API_KEY}
@@ -16,9 +23,61 @@ providers:
       - gemini-2.5-flash-image
       - gemini-nano-banana-2.1
 
+  # Pre-authorized so users can toggle Google Gemini TTS in Audio Settings with one click;
+  # default slots.tts stays null to prevent 50-clip course batching from exhausting free quota.
+  google-tts:
+    preset: google-tts
+    apiKey: ${GOOGLE_API_KEY}
+    models:
+      - gemini-3.8-flash-lite-tts
+      - gemini-2.5-flash-preview-tts
+
+  # Keyless EU-hosted anonymous OpenAI-compatible cross-vendor backup (OVHcloud AI Endpoints).
+  ovh-free:
+    preset: openai-compatible
+    baseUrl: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
+    models:
+      - Meta-Llama-3_3-70B-Instruct
+
+  # --- Optional zero-card high-RPM backup providers (uncomment after adding key to env) ---
+  # groq:
+  #   preset: openai-compatible
+  #   baseUrl: https://api.groq.com/openai/v1
+  #   apiKey: ${GROQ_API_KEY}
+  #   models:
+  #     - openai/gpt-oss-120b
+  #     - openai/gpt-oss-20b
+  # nvidia-nim:
+  #   preset: openai-compatible
+  #   baseUrl: https://integrate.api.nvidia.com/v1
+  #   apiKey: ${NVIDIA_API_KEY}
+  #   models:
+  #     - z-ai/glm-5.3-flash
+  # openrouter:
+  #   preset: openrouter
+  #   apiKey: ${OPENROUTER_API_KEY}
+  #   models:
+  #     - nvidia/nemotron-3-ultra-550b-a55b:free
+
 slots:
   llm:
     model: google:gemini-3.5-flash-lite
+    fallback: google:gemini-3.7-flash
+  course.outline:
+    model: google:gemini-3.8-flash
+    fallback: google:gemini-3.7-flash
+  course.agents:
+    model: google:gemini-3.7-flash
+    fallback: ovh-free:Meta-Llama-3_3-70B-Instruct
+  course.content:
+    model: google:gemini-3.8-flash
+    fallback: google:gemini-3.5-flash-lite
+  course.actions:
+    model: google:gemini-3.5-flash-lite
     fallback: google:gemini-3-flash-preview
+  classroom:
+    model: google:gemini-3.8-flash
+    fallback: google:gemini-3.5-flash-lite
   image:
     model: google-image:gemini-2.5-flash-image
+  tts: null
