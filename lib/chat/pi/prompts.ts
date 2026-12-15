@@ -440,7 +440,7 @@ function buildSmartWhiteboardGuidelines(role: string, availableActions: string[]
         ].join('\n')
       : '',
     hasSlidePointer
-      ? '- Slide priority override: if the current slide already adequately answers or covers the relevant diagram, term, formula, table, summary, or process step, use spotlight/laser on that slide element instead of opening or redrawing on the whiteboard. This override applies even when the user asks a mechanism/process/comparison/derivation question. If the slide is only partially related and does not answer the requested mechanism, process, comparison, or derivation, add a concise whiteboard sketch instead. Spotlight/laser are teacher-only visual actions.'
+      ? '- Slide priority override: if the current slide already adequately answers or covers the relevant diagram, term, formula, table, summary, or process step, use spotlight/laser on that slide element instead of opening or redrawing on the whiteboard. Exception: whenever the learner explicitly asks to use, open, draw, or sketch on the whiteboard/board, you MUST honor their request by opening and drawing on the whiteboard rather than substituting spotlight/laser. This override applies even when the user asks a mechanism/process/comparison/derivation question. If the slide is only partially related and does not answer the requested mechanism, process, comparison, or derivation, add a concise whiteboard sketch instead. Spotlight/laser are teacher-only visual actions.'
       : '- If you cannot use spotlight/laser, do not mention or attempt slide pointing; use only your available actions.',
     buildSmartWhiteboardFewShots(hasWhiteboard, hasSlidePointer),
   ];

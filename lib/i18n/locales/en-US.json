@@ -1156,7 +1156,7 @@
     "courseMaterialFormats": "Supports {{formats}}",
     "formatListSeparator": ", ",
     "generateFailed": "Failed to generate classroom, please try again",
-    "requirementPlaceholder": "Tell me anything you want to learn, e.g.\n\"Teach me Python from scratch in 30 minutes\"\n\"Explain Fourier Transform on the whiteboard\"\n\"How to play the board game Avalon\"",
+    "requirementPlaceholder": "Describe your lecture topic, paste syllabus notes, or attach a PDF — e.g.\n\"Fourier Transform & Spectral Analysis with live whiteboard derivations\"\n\"15-slide ECE lecture on Transformer Self-Attention with block diagrams\"",
     "requirementRequired": "Please enter course requirements",
     "fileTooLarge": "File too large. Compress or split the file and try again.",
     "courseMaterialCountLimit": "You can upload up to 5 course material files",

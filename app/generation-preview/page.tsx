@@ -349,7 +349,7 @@ function GenerationPreviewContent() {
     const editorOutlines = editedOutlines ?? outlines;
 
     return (
-      <div className="min-h-[100dvh] w-full bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex flex-col items-center p-4 relative overflow-hidden">
+      <div className="min-h-[100dvh] w-full bg-background text-foreground flex flex-col items-center p-4 relative overflow-hidden">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -374,9 +374,9 @@ function GenerationPreviewContent() {
                   className={cn(
                     'h-1.5 rounded-full transition-all duration-500',
                     idx < outlineStepIndex
-                      ? 'w-1.5 bg-blue-500/30'
+                      ? 'w-1.5 bg-primary/30'
                       : idx === outlineStepIndex
-                        ? 'w-8 bg-blue-500'
+                        ? 'w-8 bg-primary'
                         : 'w-1.5 bg-muted/50',
                   )}
                 />
@@ -384,7 +384,10 @@ function GenerationPreviewContent() {
             </div>
 
             <div className="max-w-2xl space-y-2 text-center mx-auto">
-              <h2 className="text-2xl font-bold tracking-tight">
+              <h2
+                style={{ fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)" }}
+                className="text-2xl font-bold tracking-tight"
+              >
                 {t('generation.reviewOutlineTitle')}
               </h2>
               <p className="text-muted-foreground text-sm md:text-base">
@@ -418,16 +421,16 @@ function GenerationPreviewContent() {
   }
 
   return (
-    <div className="min-h-[100dvh] w-full bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex flex-col items-center justify-center p-4 relative overflow-hidden text-center">
-      {/* Background Decor */}
+    <div className="min-h-[100dvh] w-full bg-background text-foreground flex flex-col items-center justify-center p-4 relative overflow-hidden text-center">
+      {/* Subtle architectural coordinate grid */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <div
-          className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse"
-          style={{ animationDuration: '4s' }}
-        />
-        <div
-          className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse"
-          style={{ animationDuration: '6s' }}
+          className="absolute inset-0 opacity-[0.025] dark:opacity-[0.04]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
+            backgroundSize: '56px 56px',
+          }}
         />
       </div>
 
@@ -450,7 +453,7 @@ function GenerationPreviewContent() {
           transition={{ duration: 0.5 }}
           className="w-full"
         >
-          <Card className="relative overflow-hidden border-muted/40 shadow-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl min-h-[400px] flex flex-col items-center justify-center p-8 md:p-12">
+          <Card className="relative overflow-hidden border-border shadow-lg bg-card min-h-[400px] flex flex-col items-center justify-center p-8 md:p-12">
             {/* Progress Dots */}
             <div className="absolute top-6 left-0 right-0 flex justify-center gap-2">
               {steps.map((step, idx) => (
@@ -459,9 +462,9 @@ function GenerationPreviewContent() {
                   className={cn(
                     'h-1.5 rounded-full transition-all duration-500',
                     idx < currentStepIndex
-                      ? 'w-1.5 bg-blue-500/30'
+                      ? 'w-1.5 bg-primary/30'
                       : idx === currentStepIndex
-                        ? 'w-8 bg-blue-500'
+                        ? 'w-8 bg-primary'
                         : 'w-1.5 bg-muted/50',
                   )}
                 />
@@ -514,7 +517,10 @@ function GenerationPreviewContent() {
                     exit={{ opacity: 0, y: -10 }}
                     className="space-y-2"
                   >
-                    <h2 className="text-2xl font-bold tracking-tight">
+                    <h2
+                      style={{ fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)" }}
+                      className="text-2xl font-bold tracking-tight"
+                    >
                       {error ? t('generation.generationFailed') : t(activeStep.title)}
                     </h2>
                     <p className="text-muted-foreground text-base">

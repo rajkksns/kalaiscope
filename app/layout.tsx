@@ -5,11 +5,13 @@ import { cookies, headers } from 'next/headers';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import './globals.css';
+import '@fontsource/source-serif-4/600.css';
 import '@openmaic/renderer/fonts.css';
 import 'animate.css';
 import 'katex/dist/katex.min.css';
 import { ThemeProvider } from '@/lib/hooks/use-theme';
 import { I18nProvider } from '@/lib/hooks/use-i18n';
+import { BrandProvider } from '@/lib/brand/brand-context';
 import { Toaster } from '@/components/ui/sonner';
 import { AgentRegistryInit } from '@/components/agent-registry-init';
 import { ModelSettingsInit } from '@/components/model-settings-init';
@@ -83,26 +85,28 @@ export default async function RootLayout({
         className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}
         suppressHydrationWarning
       >
-        <AdaptiveProvider initialMobileLayout={initialMobileLayout}>
-          <ThemeProvider>
-            <I18nProvider initialLocale={locale} initialResources={resources}>
-              <ModelSettingsInit />
-              <AgentRegistryInit />
-              {/* The workspace shell's host extension slots, empty upstream. A
-                  deployment that adds rail entries, account menu items or an
-                  account summary provides them here (see
-                  `lib/workbench/shell-extensions.tsx`). */}
-              <WorkbenchShellExtensionsProvider>
-                <AccessCodeGuard>{children}</AccessCodeGuard>
-              </WorkbenchShellExtensionsProvider>
-              <Toaster position="top-center" />
-              {/* After the Toaster: this one raises a toast on mount when
-                persistence is already broken, and a toast raised before its
-                host exists has nowhere to go. */}
-              <StorageHealthNotice />
-            </I18nProvider>
-          </ThemeProvider>
-        </AdaptiveProvider>
+        <BrandProvider>
+          <AdaptiveProvider initialMobileLayout={initialMobileLayout}>
+            <ThemeProvider>
+              <I18nProvider initialLocale={locale} initialResources={resources}>
+                <ModelSettingsInit />
+                <AgentRegistryInit />
+                {/* The workspace shell's host extension slots, empty upstream. A
+                    deployment that adds rail entries, account menu items or an
+                    account summary provides them here (see
+                    `lib/workbench/shell-extensions.tsx`). */}
+                <WorkbenchShellExtensionsProvider>
+                  <AccessCodeGuard>{children}</AccessCodeGuard>
+                </WorkbenchShellExtensionsProvider>
+                <Toaster position="top-center" />
+                {/* After the Toaster: this one raises a toast on mount when
+                  persistence is already broken, and a toast raised before its
+                  host exists has nowhere to go. */}
+                <StorageHealthNotice />
+              </I18nProvider>
+            </ThemeProvider>
+          </AdaptiveProvider>
+        </BrandProvider>
       </body>
     </html>
   );

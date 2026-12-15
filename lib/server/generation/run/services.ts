@@ -632,12 +632,18 @@ export const defaultRunStepServices: RunStepServices = {
       ctx,
     );
     if (result.base64) {
-      const bytes = Buffer.from(result.base64, 'base64');
+      let bytes: Uint8Array = Buffer.from(result.base64, 'base64');
+      let mimeType = result.mimeType || 'image/png';
+      if (mimeType.toLowerCase() === 'image/webp') {
+        const sharp = (await import('sharp')).default;
+        bytes = new Uint8Array(await sharp(bytes).png().toBuffer());
+        mimeType = 'image/png';
+      }
       if (bytes.byteLength === 0) throw new Error('The image provider returned empty image data');
       if (bytes.byteLength > MAX_REMOTE_IMAGE_BYTES) {
         throw new Error(`The generated image exceeds the ${MAX_REMOTE_IMAGE_BYTES}-byte limit`);
       }
-      return { bytes, mimeType: result.mimeType || 'image/png' };
+      return { bytes, mimeType };
     }
     if (!result.url) throw new Error('No image URL in response');
     return downloadResult(result.url, {

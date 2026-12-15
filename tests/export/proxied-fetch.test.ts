@@ -38,7 +38,7 @@ describe('createProxiedFetch', () => {
 
     await createProxiedFetch()(url);
 
-    expect(spy).toHaveBeenCalledWith(url, undefined);
+    expect(spy).toHaveBeenCalledWith(url);
     expect(spy).toHaveBeenCalledTimes(1);
   });
 

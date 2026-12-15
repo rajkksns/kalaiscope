@@ -125,6 +125,36 @@ import { useImportClassroom } from '@/lib/import/use-import-classroom';
 import { isPptxImportEnabled, shouldShowVocationalTestUi } from '@/lib/config/feature-flags';
 import { useImportPptx } from '@/lib/import/use-import-pptx';
 import { InteractiveModeButton } from '@/components/generation/interactive-mode-button';
+import { DECK_DEPTH_PRESETS, type DeckDepthId } from '@/lib/generation/deck-preset';
+
+const STARTER_TOPIC_CHIPS = [
+  {
+    label: 'Fourier Transform & Live Whiteboard',
+    prompt:
+      'Teach Fourier Transform and frequency-domain intuition with step-by-step live whiteboard derivations and interactive wave visualizations.',
+  },
+  {
+    label: 'Transformer Self-Attention',
+    prompt:
+      'Create an intuitive ECE lecture on Transformer Self-Attention (Queries, Keys, Values, and multi-head diagrams) with conceptual checkpoints.',
+  },
+  {
+    label: 'IoT Edge Sensor Architecture',
+    prompt:
+      'Design a practical engineering lecture on IoT Edge Sensor Nodes, MQTT telemetry, ADC quantization, and power-budget tradeoffs with block diagrams.',
+  },
+  {
+    label: 'PID Control Loop Tuning',
+    prompt:
+      'Explain PID feedback controllers with time-response curves, Ziegler-Nichols intuition, and worked numerical whiteboard examples.',
+  },
+] as const;
+
+const DECK_DEPTH_OPTIONS = [
+  DECK_DEPTH_PRESETS.brief,
+  DECK_DEPTH_PRESETS.standard,
+  DECK_DEPTH_PRESETS.deep,
+] as const;
 
 const log = createLogger('Home');
 
@@ -138,12 +168,14 @@ const PPTX_IMPORT_ENABLED = isPptxImportEnabled();
 
 interface FormState {
   requirement: string;
+  deckDepth: DeckDepthId;
   interactiveMode: boolean;
   vocationalTestMode: boolean;
 }
 
 const initialFormState: FormState = {
   requirement: '',
+  deckDepth: 'standard',
   interactiveMode: false,
   vocationalTestMode: false,
 };
@@ -628,6 +660,7 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
         materialIds,
         interactive: form.vocationalTestMode ? true : form.interactiveMode,
         taskEngine: form.vocationalTestMode,
+        deckDepth: form.deckDepth,
         capabilities,
       });
       router.push(`/generation-preview?run=${encodeURIComponent(run.id)}`);
@@ -721,7 +754,7 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
     <div
       data-testid="home-page"
       data-mobile={mobile}
-      className="home-page relative min-h-[100dvh] w-full bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex flex-col items-center p-4 pt-16 md:p-8 md:pt-16 overflow-x-hidden"
+      className="home-page relative min-h-[100dvh] w-full bg-background text-foreground flex flex-col items-center p-4 pt-16 md:p-8 md:pt-16 overflow-x-hidden"
     >
       <input
         ref={fileInputRef}
@@ -754,7 +787,7 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
       {/* Shared language, theme and desktop settings controls. */}
       <div
         ref={toolbarRef}
-        className="home-top-tools fixed top-4 right-4 z-50 flex items-center gap-1 bg-white/60 dark:bg-gray-800/60 backdrop-blur-md px-2 py-1.5 rounded-full border border-gray-100/50 dark:border-gray-700/50 shadow-sm"
+        className="home-top-tools fixed top-4 right-4 z-50 flex items-center gap-1 bg-card/85 backdrop-blur-md px-2 py-1.5 rounded-full border border-border shadow-xs"
       >
         {/* Language Selector */}
         <LanguageSwitcher onOpen={() => setThemeOpen(false)} />
@@ -782,9 +815,8 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
                   setThemeOpen(false);
                 }}
                 className={cn(
-                  'w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex items-center gap-2',
-                  theme === 'light' &&
-                    'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
+                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2',
+                  theme === 'light' && 'bg-primary/10 text-primary font-medium',
                 )}
               >
                 <Sun className="w-4 h-4" />
@@ -796,9 +828,8 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
                   setThemeOpen(false);
                 }}
                 className={cn(
-                  'w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex items-center gap-2',
-                  theme === 'dark' &&
-                    'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
+                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2',
+                  theme === 'dark' && 'bg-primary/10 text-primary font-medium',
                 )}
               >
                 <Moon className="w-4 h-4" />
@@ -810,9 +841,8 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
                   setThemeOpen(false);
                 }}
                 className={cn(
-                  'w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex items-center gap-2',
-                  theme === 'system' &&
-                    'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
+                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2',
+                  theme === 'system' && 'bg-primary/10 text-primary font-medium',
                 )}
               >
                 <Monitor className="w-4 h-4" />
@@ -844,17 +874,10 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
         initialSection={settingsSection}
       />
 
-      {/* ═══ Background Decor: steady optical scope aura + drafting grid ═══ */}
+      {/* ═══ Background Decor: quiet architectural coordinate grid ═══ */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage:
-              'radial-gradient(ellipse 68% 45% at 50% 8%, rgba(124, 58, 237, 0.10) 0%, transparent 72%)',
-          }}
-        />
-        <div
-          className="absolute inset-0 opacity-[0.025] dark:opacity-[0.045]"
+          className="absolute inset-0 opacity-[0.028] dark:opacity-[0.04]"
           style={{
             backgroundImage:
               'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
@@ -863,38 +886,56 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
         />
       </div>
 
-      {/* ═══ Hero section: title + input (centered, wider) ═══ */}
+      {/* ═══ Hero section: Optical Lecture Desk masthead + structured composer ═══ */}
       <div
         className={cn(
-          'home-hero relative z-20 w-full max-w-[800px] flex flex-col items-center mt-[8vh]',
+          'home-hero relative z-20 w-full max-w-[880px] flex flex-col items-center mt-[6vh]',
           heroEnter('fade-in slide-in-from-bottom-5 duration-600'),
         )}
       >
-        {/* ── Logo Lockup ── */}
-        <div
-          data-testid="home-brand-lockup"
-          className={cn(
-            'home-brand relative mb-3',
-            heroEnter('fade-in zoom-in-95 duration-500 delay-100'),
-          )}
-        >
-          <KalaiScopeLockup size={mobile ? 'md' : 'lg'} showTamilBadge />
-        </div>
-
         {mobile ? (
-          <h1 className="home-mobile-heading">{t('home.mobileTitle')}</h1>
+          <>
+            <div
+              data-testid="home-brand-lockup"
+              className={cn(
+                'home-brand relative mb-3',
+                heroEnter('fade-in zoom-in-95 duration-500 delay-100'),
+              )}
+            >
+              <KalaiScopeLockup size="md" showTamilBadge />
+            </div>
+            <h1 className="home-mobile-heading">{t('home.mobileTitle')}</h1>
+            <p
+              className={cn(
+                'home-slogan text-center text-sm font-medium text-muted-foreground mb-7',
+                heroEnter('fade-in duration-300 delay-250'),
+              )}
+            >
+              {t('home.mobileSubtitle')}
+            </p>
+          </>
         ) : (
-          <h1 className="sr-only">KalaiScope</h1>
+          <div className="w-full flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+            <div
+              data-testid="home-brand-lockup"
+              className={cn(
+                'home-brand relative',
+                heroEnter('fade-in zoom-in-95 duration-500 delay-100'),
+              )}
+            >
+              <KalaiScopeLockup size="lg" showTamilBadge heading />
+            </div>
+            <p
+              style={{ fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)" }}
+              className={cn(
+                'home-slogan md:text-right text-sm md:text-[15px] font-semibold text-muted-foreground max-w-xs text-balance leading-snug',
+                heroEnter('fade-in duration-300 delay-200'),
+              )}
+            >
+              {t('home.slogan')}
+            </p>
+          </div>
         )}
-        {/* ── Slogan ── */}
-        <p
-          className={cn(
-            'home-slogan text-center text-sm md:text-[15px] font-medium text-slate-600 dark:text-slate-300 mb-7',
-            heroEnter('fade-in duration-300 delay-250'),
-          )}
-        >
-          {t(mobile ? 'home.mobileSubtitle' : 'home.slogan')}
-        </p>
 
         {/* ── Unified input area ── */}
         <div
@@ -903,12 +944,12 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
             heroEnter('fade-in zoom-in-97 duration-300 delay-350'),
           )}
         >
-          <div className="home-composer w-full rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/30 transition-all focus-within:border-violet-500/45 focus-within:ring-2 focus-within:ring-violet-500/15 focus-within:shadow-2xl focus-within:shadow-violet-500/[0.08]">
+          <div className="home-composer w-full rounded-xl border border-border bg-card shadow-sm transition-all focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/12">
             {/* ── Greeting + Profile + Agents ── */}
             {!mobile && (
-              <div className="home-profile relative z-20 flex items-start justify-between">
+              <div className="home-profile relative z-20 flex flex-wrap items-start justify-between gap-2 border-b border-border/60 pb-2">
                 <GreetingBar />
-                <div className="pr-3 pt-3.5 shrink-0">
+                <div className="px-2 sm:pr-3 pt-2 sm:pt-3.5 shrink-0 ml-auto">
                   <AgentBar />
                 </div>
               </div>
@@ -920,16 +961,71 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
               data-testid="home-requirement"
               aria-label={t('home.mobilePlaceholder')}
               placeholder={t(mobile ? 'home.mobilePlaceholder' : 'upload.requirementPlaceholder')}
-              className="w-full resize-none border-0 bg-transparent px-4 pt-1 pb-2 text-[14px] leading-relaxed text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none min-h-[140px] max-h-[300px]"
+              className="w-full resize-none border-0 bg-transparent px-4 pt-3 pb-2 text-[14px] leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus:outline-none min-h-[132px] max-h-[300px]"
               value={form.requirement}
               onChange={(e) => updateForm('requirement', e.target.value)}
               onKeyDown={handleKeyDown}
               rows={mobile ? 2 : 4}
             />
 
+            {/* Quick-start editorial lecture prompts when input is empty */}
+            {!mobile && !form.requirement.trim() && (
+              <div className="px-4 pb-3 flex flex-wrap items-center gap-1.5">
+                {STARTER_TOPIC_CHIPS.map((chip) => (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => {
+                      updateForm('requirement', chip.prompt);
+                      textareaRef.current?.focus();
+                    }}
+                    className="rounded-md border border-border/80 bg-background/70 px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Slide deck depth preset bar (standard/interactive generation only) */}
+            {!form.vocationalTestMode && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-3 py-2">
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  Slide deck depth
+                </span>
+                <div
+                  data-testid="deck-depth-selector"
+                  role="group"
+                  aria-label="Slide deck depth"
+                  className="inline-flex flex-wrap items-center rounded-lg border border-border bg-background/70 p-0.5 gap-0.5"
+                >
+                  {DECK_DEPTH_OPTIONS.map((preset) => {
+                    const active = form.deckDepth === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        aria-pressed={active}
+                        data-depth={preset.id}
+                        onClick={() => updateForm('deckDepth', preset.id)}
+                        className={cn(
+                          'rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap',
+                          active
+                            ? 'bg-primary text-primary-foreground shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-muted/70',
+                        )}
+                      >
+                        {preset.label} · {preset.shortRange}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Toolbar row */}
-            <div className="home-composer-controls px-3 pb-3 flex items-end gap-2">
-              <div className="home-desktop-generation flex-1 min-w-0">
+            <div className="home-composer-controls px-3 pb-3 pt-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="home-desktop-generation flex items-center gap-1 min-w-0">
                 {!mobile && generationToolbar}
               </div>
 
@@ -965,58 +1061,60 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
                   <Plus size={22} />
                 </button>
               )}
-              {/* Interactive mode toggle */}
-              {!mobile && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <InteractiveModeButton
-                      pressed={form.interactiveMode}
-                      label={t('toolbar.interactiveModeLabel')}
-                      onPressedChange={(pressed) => updateForm('interactiveMode', pressed)}
-                    />
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="text-xs">
-                    {t('toolbar.interactiveModeHint')}
-                  </TooltipContent>
-                </Tooltip>
-              )}
-
-              {/* Keep the recorder mounted when text replaces its idle control. */}
-              <SpeechButton
-                className="home-speech"
-                size="md"
-                hiddenWhenIdle={mobile && (!!form.requirement.trim() || preparingGenerate)}
-                onTranscription={(text) => {
-                  setForm((prev) => {
-                    const next = prev.requirement + (prev.requirement ? ' ' : '') + text;
-                    return { ...prev, requirement: next };
-                  });
-                }}
-              />
-
-              {/* Send button */}
-              <button
-                data-testid="home-generate"
-                aria-label={t('toolbar.enterClassroom')}
-                hidden={mobile && !form.requirement.trim() && !preparingGenerate}
-                onClick={handleGenerate}
-                disabled={!canGenerate || preparingGenerate}
-                className={cn(
-                  'home-send shrink-0 h-8 rounded-lg flex items-center justify-center gap-1.5 transition-all px-3',
-                  canGenerate && !preparingGenerate
-                    ? 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm cursor-pointer'
-                    : 'bg-muted text-muted-foreground/40 cursor-not-allowed',
+              <div className="flex items-center gap-2 ml-auto shrink-0">
+                {/* Interactive mode toggle */}
+                {!mobile && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <InteractiveModeButton
+                        pressed={form.interactiveMode}
+                        label={t('toolbar.interactiveModeLabel')}
+                        onPressedChange={(pressed) => updateForm('interactiveMode', pressed)}
+                      />
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="text-xs">
+                      {t('toolbar.interactiveModeHint')}
+                    </TooltipContent>
+                  </Tooltip>
                 )}
-              >
-                <span className="text-xs font-medium">
-                  {preparingGenerate ? t('stage.generating') : t('toolbar.enterClassroom')}
-                </span>
-                {preparingGenerate ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <ArrowUp className="size-3.5" />
-                )}
-              </button>
+
+                {/* Keep the recorder mounted when text replaces its idle control. */}
+                <SpeechButton
+                  className="home-speech"
+                  size="md"
+                  hiddenWhenIdle={mobile && (!!form.requirement.trim() || preparingGenerate)}
+                  onTranscription={(text) => {
+                    setForm((prev) => {
+                      const next = prev.requirement + (prev.requirement ? ' ' : '') + text;
+                      return { ...prev, requirement: next };
+                    });
+                  }}
+                />
+
+                {/* Send button */}
+                <button
+                  data-testid="home-generate"
+                  aria-label={t('toolbar.enterClassroom')}
+                  hidden={mobile && !form.requirement.trim() && !preparingGenerate}
+                  onClick={handleGenerate}
+                  disabled={!canGenerate || preparingGenerate}
+                  className={cn(
+                    'home-send shrink-0 h-8 rounded-lg flex items-center justify-center gap-1.5 transition-all px-3',
+                    canGenerate && !preparingGenerate
+                      ? 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm cursor-pointer'
+                      : 'bg-muted text-muted-foreground/40 cursor-not-allowed',
+                  )}
+                >
+                  <span className="text-xs font-medium">
+                    {preparingGenerate ? t('stage.generating') : t('toolbar.enterClassroom')}
+                  </span>
+                  {preparingGenerate ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <ArrowUp className="size-3.5" />
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>

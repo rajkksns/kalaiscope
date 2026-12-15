@@ -23,8 +23,9 @@ export function WhiteboardWindow({
   return (
     <FloatingWindow
       testId={testId}
-      minWidth={420}
-      minHeight={300}
+      minWidth={360}
+      minHeight={240}
+      followBoundsUntilMoved
       initial={initial}
       className={cn(WHITEBOARD_SHELL_CLASS, className)}
     >

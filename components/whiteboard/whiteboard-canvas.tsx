@@ -26,6 +26,10 @@ import {
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { SLIDE_RENDERER_STYLES, SlideElement, SlideRendererProvider } from '@openmaic/renderer';
 import { useSceneData, useSceneSelector } from '@/lib/contexts/scene-context';
+import {
+  buildWhiteboardSketchPrompt,
+  dispatchWhiteboardPrompt,
+} from '@/lib/whiteboard/whiteboard-prompt-event';
 import type { SceneContent } from '@/lib/types/stage';
 import {
   useResolvedSlideMedia,
@@ -88,6 +92,8 @@ type InteractiveWhiteboardCanvasProps = {
   onZoomChange?: (zoom: number) => void;
   readyHintText: string;
   readyText: string;
+  sceneTitle?: string;
+  showSketchActions?: boolean;
 };
 
 function AnimatedElementBase({
@@ -217,6 +223,8 @@ const InteractiveWhiteboardCanvas = forwardRef<
     onZoomChange,
     readyHintText,
     readyText,
+    sceneTitle,
+    showSketchActions = false,
   },
   ref,
 ) {
@@ -228,7 +236,18 @@ const InteractiveWhiteboardCanvas = forwardRef<
   const panStartRef = useRef({ x: 0, y: 0, panX: 0, panY: 0 });
   const prevElementsLengthRef = useRef(elements.length);
   const resetTimerRef = useRef<number | null>(null);
+  const lastSketchAtRef = useRef(0);
   const viewportRef = useRef<HTMLDivElement>(null);
+
+  const handleSketchRequest = useCallback(
+    (kind: 'diagram' | 'derivation') => {
+      const now = Date.now();
+      if (now - lastSketchAtRef.current < 1200) return;
+      lastSketchAtRef.current = now;
+      dispatchWhiteboardPrompt(buildWhiteboardSketchPrompt(kind, sceneTitle));
+    },
+    [sceneTitle],
+  );
 
   const isViewModified = viewZoom !== 1 || panX !== 0 || panY !== 0;
 
@@ -501,27 +520,6 @@ const InteractiveWhiteboardCanvas = forwardRef<
           transition: isResetting ? 'transform 0.25s ease-out' : undefined,
         }}
       >
-        {/* Empty state placeholder */}
-        <AnimatePresence>
-          {elements.length === 0 && !isClearing && (
-            <motion.div
-              key="placeholder"
-              initial={{ opacity: 0 }}
-              animate={{
-                opacity: 1,
-                transition: { delay: 0.25, duration: 0.4 },
-              }}
-              exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              className="absolute inset-0 flex items-center justify-center"
-            >
-              <div className="text-center text-gray-400">
-                <p className="text-lg font-medium">{readyText}</p>
-                <p className="text-sm mt-1">{readyHintText}</p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Content layer — elements rendered at their raw coordinates */}
         <div className="absolute inset-0">
           <AnimatePresence mode="popLayout">
@@ -538,6 +536,56 @@ const InteractiveWhiteboardCanvas = forwardRef<
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Empty state studio card in unscaled screen space so text stays sharp at any window size */}
+      <AnimatePresence>
+        {elements.length === 0 && !isClearing && (
+          <motion.div
+            key="placeholder"
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              transition: { delay: 0.15, duration: 0.3 },
+            }}
+            exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 sm:p-6"
+          >
+            <div
+              onPointerDown={(e) => e.stopPropagation()}
+              className="pointer-events-auto max-w-md w-full rounded-2xl border border-slate-200 bg-[#f7f6f2]/95 px-5 py-5 sm:px-6 sm:py-6 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900/95"
+            >
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                {sceneTitle ? `Chalkboard Studio · ${sceneTitle}` : 'Chalkboard Studio'}
+              </p>
+              <p className="mt-1.5 text-base font-semibold text-slate-900 dark:text-slate-50">
+                {readyText}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                {readyHintText}
+              </p>
+              {showSketchActions && (
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="whiteboard-quick-sketch"
+                    onClick={() => handleSketchRequest('diagram')}
+                    className="rounded-lg bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-xs transition-opacity hover:opacity-90 cursor-pointer"
+                  >
+                    Sketch concept diagram
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSketchRequest('derivation')}
+                    className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+                  >
+                    Step-by-step derivation
+                  </button>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 });
@@ -547,12 +595,17 @@ const InteractiveWhiteboardCanvas = forwardRef<
  */
 export type WhiteboardCanvasProps = {
   whiteboard?: Whiteboard | null;
+  sceneTitle?: string;
+  showSketchActions?: boolean;
   onViewModifiedChange?: (modified: boolean) => void;
   onZoomChange?: (zoom: number) => void;
 };
 
 export const WhiteboardCanvas = forwardRef<WhiteboardCanvasHandle, WhiteboardCanvasProps>(
-  function WhiteboardCanvas({ whiteboard, onViewModifiedChange, onZoomChange }, ref) {
+  function WhiteboardCanvas(
+    { whiteboard, sceneTitle, showSketchActions = false, onViewModifiedChange, onZoomChange },
+    ref,
+  ) {
     const { t } = useI18n();
     const isClearing = useCanvasStore.use.whiteboardClearing();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -640,6 +693,8 @@ export const WhiteboardCanvas = forwardRef<WhiteboardCanvasHandle, WhiteboardCan
             onZoomChange={onZoomChange}
             readyHintText={t('whiteboard.readyHint')}
             readyText={t('whiteboard.ready')}
+            sceneTitle={sceneTitle}
+            showSketchActions={showSketchActions}
           />
         </SlideRendererProvider>
       </div>

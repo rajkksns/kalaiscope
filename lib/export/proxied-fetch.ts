@@ -30,7 +30,8 @@ export function createProxiedFetch(
     let shouldProxy = false;
     try {
       const resolved = pageHref ? new URL(url, pageHref) : new URL(url);
-      if (isInteractiveAsset(resolved, pageHref)) return fetch(input, init);
+      if (isInteractiveAsset(resolved, pageHref))
+        return init !== undefined ? fetch(input, init) : fetch(input);
       shouldProxy =
         (resolved.protocol === 'http:' || resolved.protocol === 'https:') &&
         (!pageHref || resolved.origin !== new URL(pageHref).origin);
@@ -38,10 +39,11 @@ export function createProxiedFetch(
       // Relative and browser-owned URLs are fetched directly.
     }
     const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
-    if (options.crossOriginOnly && !shouldProxy) return fetch(input, init);
+    if (options.crossOriginOnly && !shouldProxy)
+      return init !== undefined ? fetch(input, init) : fetch(input);
     if (options.directFirst) {
       try {
-        return await fetch(input, init);
+        return init !== undefined ? await fetch(input, init) : await fetch(input);
       } catch (error) {
         if (signal?.aborted) throw error;
       }

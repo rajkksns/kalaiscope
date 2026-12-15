@@ -381,11 +381,15 @@ function getLinkOption(
 // ── Image helpers ──
 
 function isBase64Image(url: string) {
-  return /^data:image\/[^;]+;base64,/.test(url);
+  return /^data:image\/[^,]+;base64,/i.test(url);
+}
+
+function isBase64MediaUrl(url: string) {
+  return /^data:(?:image|video|audio)\/[^,]+;base64,/i.test(url);
 }
 
 function isSVGImage(url: string) {
-  return /^data:image\/svg\+xml;base64,/.test(url) || /\.svg$/.test(url);
+  return /^data:image\/svg\+xml/i.test(url) || /\.svg(?:[?#]|$)/i.test(url);
 }
 
 // ── Main export hook ──
@@ -550,6 +554,7 @@ export async function buildPptxBlob(
   ratioPx2Pt: number,
   stageId?: string,
   deck: readonly PptxDeckEntry[] = slidesOnlyDeck(slides.length),
+  onSkippedMedia?: (count: number) => void,
 ): Promise<Blob> {
   // Loaded here, not at the top of the module: this hook sits in the header of
   // every classroom, and these libraries are only ever needed to export one.
@@ -558,6 +563,8 @@ export async function buildPptxBlob(
     import('@/lib/export/latex-to-omml'),
   ]);
   const pptx = new PptxGen();
+  const proxiedFetch = createProxiedFetch({ crossOriginOnly: true, directFirst: true });
+  let skippedMediaCount = 0;
   const documentElements = slides.flatMap((slide) => slide.elements);
   const manifestRefs = derivePptxMediaReferenceSet(slides);
   assertPptxMediaReferenceParity(slides, manifestRefs);
@@ -618,21 +625,39 @@ export async function buildPptxBlob(
     if (slide.background) {
       const bg = slide.background;
       if (bg.type === 'image' && bg.image) {
-        const resolvedSrc = await resolveManifestMedia(bg.image.src, undefined);
+        let resolvedSrc = await resolveManifestMedia(bg.image.src, undefined);
         if (!resolvedSrc) {
-          // Missing generated backgrounds stay empty instead of leaking an opaque ref to pptxgen.
-        } else if (isSVGImage(resolvedSrc)) {
-          pptxSlide.addImage({
-            data: resolvedSrc,
-            x: 0,
-            y: 0,
-            w: viewportSize / ratioPx2Inch,
-            h: (viewportSize * viewportRatio) / ratioPx2Inch,
-          });
-        } else if (isBase64Image(resolvedSrc)) {
-          pptxSlide.background = { data: resolvedSrc };
+          skippedMediaCount += 1;
         } else {
-          pptxSlide.background = { path: resolvedSrc };
+          if (!/^data:/i.test(resolvedSrc)) {
+            try {
+              const resp = await proxiedFetch(resolvedSrc);
+              if (resp.ok) {
+                resolvedSrc = await blobToDataUrl(await resp.blob());
+              } else {
+                skippedMediaCount += 1;
+                resolvedSrc = '';
+              }
+            } catch {
+              skippedMediaCount += 1;
+              resolvedSrc = '';
+            }
+          }
+          if (resolvedSrc) {
+            if (isSVGImage(resolvedSrc)) {
+              pptxSlide.addImage({
+                data: resolvedSrc,
+                x: 0,
+                y: 0,
+                w: viewportSize / ratioPx2Inch,
+                h: (viewportSize * viewportRatio) / ratioPx2Inch,
+              });
+            } else if (isBase64Image(resolvedSrc)) {
+              pptxSlide.background = { data: resolvedSrc };
+            } else {
+              pptxSlide.background = { path: resolvedSrc };
+            }
+          }
         }
       } else if (bg.type === 'solid' && bg.color) {
         const c = formatColor(bg.color);
@@ -727,22 +752,27 @@ export async function buildPptxBlob(
         // Resolve the src through the shared stored-bytes resolver (opaque
         // refs embed as data URLs; concrete addresses keep the fetch below).
         let resolvedSrc = await resolveManifestMedia(el.src, undefined);
-        if (!resolvedSrc) continue;
+        if (!resolvedSrc) {
+          skippedMediaCount += 1;
+          continue;
+        }
 
         // Fetch and convert to base64 for embedding in PPTX
         // (blob: URLs and remote URLs won't work in offline PPTX)
         if (!isBase64Image(resolvedSrc)) {
           try {
-            const resp = await fetch(resolvedSrc);
+            const resp = await proxiedFetch(resolvedSrc);
             if (!resp.ok) {
               log.warn(
                 `Failed to fetch image (HTTP ${resp.status}), skipping element: ${resolvedSrc}`,
               );
+              skippedMediaCount += 1;
               continue;
             }
             resolvedSrc = await blobToDataUrl(await resp.blob());
           } catch {
             log.warn('Failed to convert image to base64, skipping element');
+            skippedMediaCount += 1;
             continue;
           }
         }
@@ -1219,15 +1249,18 @@ export async function buildPptxBlob(
         const sourceRef = videoBinding?.sourceRef ?? el.src;
         const resolvedSrc = await resolveManifestMedia(sourceRef, videoBinding?.task);
 
-        if (!resolvedSrc) continue;
+        if (!resolvedSrc) {
+          skippedMediaCount += 1;
+          continue;
+        }
 
         // Fetch blob and convert to base64 for embedding in PPTX
         // (blob: URLs and remote URLs won't work in offline PPTX)
         try {
-          const base64 = isBase64Image(resolvedSrc)
+          const base64 = isBase64MediaUrl(resolvedSrc)
             ? resolvedSrc
             : await (async () => {
-                const resp = await fetch(resolvedSrc);
+                const resp = await proxiedFetch(resolvedSrc);
                 if (!resp.ok) {
                   throw new Error(`Failed to fetch media (HTTP ${resp.status}): ${resolvedSrc}`);
                 }
@@ -1264,7 +1297,7 @@ export async function buildPptxBlob(
                 coverBase64 = posterSrc;
               } else {
                 try {
-                  const posterResp = await fetch(posterSrc);
+                  const posterResp = await proxiedFetch(posterSrc);
                   if (!posterResp.ok) {
                     log.warn(`Failed to fetch poster (HTTP ${posterResp.status}), skipping`);
                   } else {
@@ -1320,9 +1353,14 @@ export async function buildPptxBlob(
           pptxSlide.addMedia(mediaOptions);
         } catch (err) {
           log.warn(`Failed to embed ${el.type} element:`, err);
+          skippedMediaCount += 1;
         }
       }
     }
+  }
+
+  if (skippedMediaCount > 0) {
+    onSkippedMedia?.(skippedMediaCount);
   }
 
   return (await pptx.write({ outputType: 'blob' })) as Blob;
@@ -1493,6 +1531,7 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
             classroomUrl: getClassroomUrl(),
             includePlaceholders,
           });
+          let skippedMediaCount = 0;
           const blob = await buildPptxBlob(
             slides,
             slideScenes,
@@ -1502,9 +1541,19 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
             ratioPx2Pt,
             stage?.id,
             deck,
+            (count) => {
+              skippedMediaCount += count;
+            },
           );
           saveAs(blob, `${fileName}.pptx`);
-          toast.success(t('export.exportSuccess'));
+          if (skippedMediaCount > 0) {
+            log.warn(
+              `PPTX export: ${skippedMediaCount} slide media asset(s) could not be embedded.`,
+            );
+            toast.warning(t('export.inlinePartial', { count: skippedMediaCount }));
+          } else {
+            toast.success(t('export.exportSuccess'));
+          }
         },
         pptxDeckScenes(scenes, { includePlaceholders }).length > 0,
       );
@@ -1534,6 +1583,7 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
         const sharedFetcher = createAssetFetcher({ fetchImpl: createProxiedFetch() });
         const classroomUrl = getClassroomUrl();
 
+        let skippedMediaCount = 0;
         const result = await buildResourcePackZip(scenes, {
           viewportRatio,
           viewportSize,
@@ -1555,6 +1605,9 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
                 classroomUrl,
                 includePlaceholders,
               }),
+              (count) => {
+                skippedMediaCount += count;
+              },
             ),
           includePlaceholders,
         });
@@ -1567,12 +1620,19 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
           toast.info(t('export.noSlidesSkipped'));
         }
         saveAs(result.blob!, `${fileName}.zip`);
-        toast.success(t('export.exportSuccess'));
-        if (result.failedAssetUrls.length > 0) {
-          log.warn(
-            'Resource Pack: some interactive-scene assets could not be inlined:',
-            result.failedAssetUrls,
-          );
+        const totalUnresolved = result.failedAssetUrls.length + skippedMediaCount;
+        if (totalUnresolved > 0) {
+          if (result.failedAssetUrls.length > 0) {
+            log.warn(
+              'Resource Pack: some interactive-scene assets could not be inlined:',
+              result.failedAssetUrls,
+            );
+          }
+          if (skippedMediaCount > 0) {
+            log.warn(
+              `Resource Pack: ${skippedMediaCount} slide media asset(s) could not be embedded.`,
+            );
+          }
           const hosts = [
             ...new Set(
               result.failedAssetUrls.map((u) => {
@@ -1584,9 +1644,11 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
               }),
             ),
           ];
-          toast.warning(t('export.inlinePartial', { count: result.failedAssetUrls.length }), {
-            description: hosts.join(', '),
+          toast.warning(t('export.inlinePartial', { count: totalUnresolved }), {
+            description: hosts.length ? hosts.join(', ') : undefined,
           });
+        } else {
+          toast.success(t('export.exportSuccess'));
         }
       });
     },

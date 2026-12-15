@@ -19,6 +19,14 @@ services:
         value: "true"
       - key: PERSISTENCE_SHARED_OWNER_ID
         value: friends-showcase
+      - key: OPENMAIC_ENABLE_PI_NATIVE_CHILD_RUNTIME
+        value: "true"
+      - key: OPENMAIC_ENABLE_PI_NATIVE_CHILD_SPOTLIGHT
+        value: "true"
+      - key: OPENMAIC_PBL_V3_WHITEBOARD
+        value: "true"
+      - key: PARALLEL_SCENE_CONCURRENCY
+        value: "2"
       - key: OPENMAIC_SECRET_KEY
         generateValue: true
       - key: ACCESS_CODE

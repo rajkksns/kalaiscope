@@ -82,6 +82,7 @@ export interface GenerationRunInput {
   materialIds: string[];
   interactive: boolean;
   taskEngine: boolean;
+  deckDepth?: 'brief' | 'standard' | 'deep';
   agents: GenerationRunAgents;
   learnerProfile?: { nickname?: string; bio?: string };
   /**

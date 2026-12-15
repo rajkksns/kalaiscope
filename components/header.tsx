@@ -5,6 +5,7 @@ import { useI18n } from '@/lib/hooks/use-i18n';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { StageMode } from '@/lib/types/stage';
 import { classroomExitLabelKey, exitClassroom } from '@/lib/workbench/classroom-exit';
+import { KalaiScopeMark } from '@/components/brand/kalaiscope-lockup';
 import { HeaderControls } from './stage/header-controls';
 import { ClassroomFullHeader } from '@/components/workbench/ClassroomFullHeader';
 import { useStageStore } from '@/lib/store';
@@ -94,16 +95,20 @@ export function Header({
               briefly stack on top of the incoming EditChromeRoot's
               CommandBar title during the cross-fade. */}
           {mode !== 'edit' && (
-            <div className="flex flex-col min-w-0">
-              <span className="text-[10px] uppercase tracking-widest font-bold text-gray-400 dark:text-gray-500 mb-0.5">
-                {t('stage.currentScene')}
-              </span>
-              <h1
-                className="text-xl font-bold text-gray-800 dark:text-gray-200 tracking-tight truncate"
-                suppressHydrationWarning
-              >
-                {currentSceneTitle || t('common.loading')}
-              </h1>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <KalaiScopeMark className="size-6 hidden sm:block" />
+              <div className="flex flex-col min-w-0">
+                <span className="text-[11px] font-medium text-muted-foreground truncate">
+                  {courseName}
+                </span>
+                <h1
+                  style={{ fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)" }}
+                  className="text-lg sm:text-xl font-semibold text-foreground tracking-tight truncate"
+                  suppressHydrationWarning
+                >
+                  {currentSceneTitle || t('common.loading')}
+                </h1>
+              </div>
             </div>
           )}
         </div>

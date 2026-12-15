@@ -20,6 +20,10 @@ import { createStageAPI } from '@/lib/api/stage-api';
 import { toast } from 'sonner';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { refreshWhiteboardRuntimeProjection } from '@/lib/whiteboard/runtime/browser-projection';
+import {
+  buildWhiteboardSketchPrompt,
+  dispatchWhiteboardPrompt,
+} from '@/lib/whiteboard/whiteboard-prompt-event';
 
 interface WhiteboardProps {
   readonly isOpen: boolean;
@@ -53,6 +57,10 @@ export function Whiteboard({
 }: WhiteboardProps) {
   const { t } = useI18n();
   const stage = useStageStore.use.stage();
+  const currentSceneTitle = useStageStore((s) => {
+    const active = s.scenes.find((scene) => scene.id === s.currentSceneId);
+    return active?.title;
+  });
   const isClearing = useCanvasStore.use.whiteboardClearing();
   const clearingRef = useRef(false);
   const previousStageIdRef = useRef<string | undefined>(undefined);
@@ -212,12 +220,14 @@ export function Whiteboard({
               ref={contentRef}
               className="flex-1 min-h-0 relative overflow-hidden bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#374151_1px,transparent_1px)] [background-size:20px_20px]"
             >
-              <WhiteboardCanvas
-                ref={canvasRef}
-                whiteboard={whiteboard}
-                onViewModifiedChange={setViewModified}
-                onZoomChange={setZoom}
-              />
+          <WhiteboardCanvas
+            ref={canvasRef}
+            whiteboard={whiteboard}
+            sceneTitle={currentSceneTitle}
+            showSketchActions={false}
+            onViewModifiedChange={setViewModified}
+            onZoomChange={setZoom}
+          />
               {elementPickOverlay}
               {!hasContent && !isClearing && (
                 <div
@@ -233,6 +243,20 @@ export function Whiteboard({
                   <p className="max-w-[240px] text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
                     {t('whiteboard.mobileEmptyHint')}
                   </p>
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="mobile-whiteboard-quick-sketch"
+                      onClick={() =>
+                        dispatchWhiteboardPrompt(
+                          buildWhiteboardSketchPrompt('diagram', currentSceneTitle),
+                        )
+                      }
+                      className="rounded-lg bg-primary px-3 py-1.5 text-[11px] font-medium text-primary-foreground"
+                    >
+                      Sketch concept diagram
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -278,6 +302,8 @@ export function Whiteboard({
               })}
               title={t('whiteboard.title')}
               whiteboard={whiteboard}
+              sceneTitle={currentSceneTitle}
+              showSketchActions
               contentRef={contentRef}
               onClose={onClose}
               actions={

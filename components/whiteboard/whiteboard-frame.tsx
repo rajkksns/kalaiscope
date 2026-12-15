@@ -19,6 +19,8 @@ export const WHITEBOARD_SHELL_CLASS =
 export function WhiteboardFrame({
   title,
   whiteboard,
+  sceneTitle,
+  showSketchActions = false,
   onClose,
   actions,
   children,
@@ -27,6 +29,8 @@ export function WhiteboardFrame({
 }: {
   readonly title: string;
   readonly whiteboard?: Whiteboard | null;
+  readonly sceneTitle?: string;
+  readonly showSketchActions?: boolean;
   readonly onClose: () => void;
   /** Host actions shown before the minimise button. */
   readonly actions?: ReactNode;
@@ -44,16 +48,18 @@ export function WhiteboardFrame({
       {/* Header */}
       <div
         data-window-drag={draggable ? '' : undefined}
-        className={`h-14 px-6 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between shrink-0 bg-white/50 dark:bg-gray-800/50${draggable ? ' cursor-grab active:cursor-grabbing' : ''}`}
+        className={`h-14 px-4 sm:px-6 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between gap-2 shrink-0 bg-white/50 dark:bg-gray-800/50${draggable ? ' cursor-grab active:cursor-grabbing' : ''}`}
       >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center text-purple-600 dark:text-purple-400">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 shrink-0 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center text-purple-600 dark:text-purple-400">
             <PencilLine className="w-4 h-4" />
           </div>
-          <span className="font-bold text-gray-800 dark:text-gray-200 tracking-tight">{title}</span>
+          <span className="font-bold text-gray-800 dark:text-gray-200 tracking-tight truncate">
+            {title}
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <AnimatePresence>
             {viewModified && (
               <motion.button
@@ -93,6 +99,8 @@ export function WhiteboardFrame({
         <WhiteboardCanvas
           ref={canvasRef}
           whiteboard={whiteboard}
+          sceneTitle={sceneTitle}
+          showSketchActions={showSketchActions}
           onViewModifiedChange={setViewModified}
         />
         {children}

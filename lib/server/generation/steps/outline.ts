@@ -32,6 +32,7 @@ import {
 import type { AgentInfo } from '@openmaic/generation';
 import { DEFAULT_LANGUAGE_DIRECTIVE } from '@openmaic/generation';
 import { MAX_PDF_CONTENT_CHARS, MAX_VISION_IMAGES } from '@/lib/constants/generation';
+import { buildDeckDepthPromptBlock } from '@/lib/generation/deck-preset';
 import { MAX_OUTLINE_SCENES } from '@/lib/server/generation/outline-schema';
 import { nanoid } from 'nanoid';
 import type {
@@ -565,6 +566,15 @@ async function prepareOutline(
 
   if (!prompts) {
     throw new StepRefusal<OutlineRefusal>('prompt-unavailable', 'Prompt template not found');
+  }
+
+  if (!taskEngineMode) {
+    const depthBlock = buildDeckDepthPromptBlock({
+      depth: requirements.deckDepth,
+      interactiveMode,
+      imageGenerationEnabled,
+    });
+    prompts = { ...prompts, user: `${prompts.user}\n\n${depthBlock}` };
   }
 
   ctx.log.info(

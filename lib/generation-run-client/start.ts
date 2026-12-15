@@ -70,6 +70,7 @@ export async function startClassicRun(input: {
   materialIds: readonly string[];
   interactive: boolean;
   taskEngine: boolean;
+  deckDepth?: 'brief' | 'standard' | 'deep';
   capabilities: ModelCapabilities;
 }): Promise<RunSnapshot> {
   const agents = await selectedRunAgents();
@@ -91,6 +92,7 @@ export async function startClassicRun(input: {
     materialIds,
     interactive: input.interactive,
     taskEngine: input.taskEngine,
+    ...(input.deckDepth ? { deckDepth: input.deckDepth } : {}),
     agents,
     ...(learnerProfile ? { learnerProfile } : {}),
     ...(voice ? { voice } : {}),

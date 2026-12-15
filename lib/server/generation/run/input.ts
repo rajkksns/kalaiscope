@@ -9,6 +9,7 @@ import { MAX_CLASSROOM_MATERIALS } from '@/lib/server/classroom-materials';
 import { isMaterialId } from '@/lib/server/materials/material-id';
 import type { SceneOutline } from '@/lib/types/generation';
 
+import { isDeckDepthId } from '@/lib/generation/deck-preset';
 import type { GenerationRunInput } from './types';
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -125,6 +126,13 @@ export function parseRunInput(raw: unknown): Parsed<GenerationRunInput> {
   if (!interactive.ok) return interactive;
   const taskEngine = optionalBoolean(body.taskEngine, 'taskEngine');
   if (!taskEngine.ok) return taskEngine;
+  let deckDepth: GenerationRunInput['deckDepth'];
+  if (body.deckDepth !== undefined) {
+    if (!isDeckDepthId(body.deckDepth)) {
+      return { ok: false, message: 'deckDepth must be "brief", "standard" or "deep"' };
+    }
+    deckDepth = body.deckDepth;
+  }
 
   let agents: GenerationRunInput['agents'] = { mode: 'auto' };
   if (body.agents !== undefined) {
@@ -208,6 +216,7 @@ export function parseRunInput(raw: unknown): Parsed<GenerationRunInput> {
       materialIds,
       interactive: interactive.value,
       taskEngine: taskEngine.value,
+      ...(deckDepth ? { deckDepth } : {}),
       agents,
       ...(learnerProfile ? { learnerProfile } : {}),
       outlineReview,

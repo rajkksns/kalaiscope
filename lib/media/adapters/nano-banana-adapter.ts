@@ -23,6 +23,7 @@ import { mediaFetchFor } from '../media-fetch';
 import { connectivityHttpFailure, connectivityTransportFailure } from '../probe-auth';
 import { assertNotRedirected } from '../redirect-guard';
 import { requireModel } from '../require-model';
+import { generateGeminiSvgIllustrationPng } from './gemini-svg-illustration';
 
 const DEFAULT_MODEL = 'gemini-2.5-flash-image';
 const DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com';
@@ -98,38 +99,56 @@ export async function testNanoBananaConnectivity(
   return connectivityHttpFailure('Nano Banana', response.status);
 }
 
+const FALLBACK_STATUSES = new Set([404, 429]);
+
 export async function generateWithNanoBanana(
   config: ImageGenerationConfig,
   options: ImageGenerationOptions,
 ): Promise<ImageGenerationResult> {
   const baseUrl = config.baseUrl || DEFAULT_BASE_URL;
   const model = requireModel(config.model, 'Nano Banana');
+  const fetchImpl = mediaFetchFor(config);
+  const width = options.width || 1024;
+  const height = options.height || 1024;
 
-  const response = await mediaFetchFor(config)(
-    `${baseUrl}/v1beta/models/${model}:generateContent`,
-    {
-      method: 'POST',
-      redirect: 'manual',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': config.apiKey,
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ text: options.prompt }],
-          },
-        ],
-        generationConfig: {
-          responseModalities: ['IMAGE'],
-        },
-      }),
+  const synthesizeSvgFallback = () =>
+    generateGeminiSvgIllustrationPng({
+      apiKey: config.apiKey,
+      baseUrl,
+      fetchImpl,
+      prompt: options.prompt,
+      width,
+      height,
+      signal: options.signal,
+    });
+
+  const response = await fetchImpl(`${baseUrl}/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    redirect: 'manual',
+    signal: options.signal,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': config.apiKey,
     },
-  );
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [{ text: options.prompt }],
+        },
+      ],
+      generationConfig: {
+        responseModalities: ['IMAGE'],
+      },
+    }),
+  });
 
   assertNotRedirected(response, 'Nano Banana');
 
   if (!response.ok) {
+    if (FALLBACK_STATUSES.has(response.status)) {
+      await response.body?.cancel().catch(() => undefined);
+      return synthesizeSvgFallback();
+    }
     const text = await response.text();
     throw new Error(`Gemini image generation failed (${response.status}): ${text}`);
   }
@@ -141,21 +160,15 @@ export async function generateWithNanoBanana(
   }
 
   const parts = data.candidates?.[0]?.content?.parts;
-  if (!parts || parts.length === 0) {
-    throw new Error('Gemini returned empty response');
-  }
-
-  // Find the image part (inlineData with base64)
-  const imagePart = parts.find((p) => p.inlineData);
+  const imagePart = parts?.find((p) => p.inlineData);
   if (!imagePart?.inlineData) {
-    // Might have returned text only (e.g. if prompt was rejected)
-    const textPart = parts.find((p) => p.text);
-    throw new Error(`Gemini did not return an image. Response text: ${textPart?.text || 'none'}`);
+    return synthesizeSvgFallback();
   }
 
   return {
     base64: imagePart.inlineData.data,
-    width: options.width || 1024,
-    height: options.height || 1024,
+    mimeType: imagePart.inlineData.mimeType || 'image/png',
+    width,
+    height,
   };
 }

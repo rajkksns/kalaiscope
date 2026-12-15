@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useStageStore } from '@/lib/store';
+import { useCanvasStore } from '@/lib/store/canvas';
+import { getDisplayedWhiteboard } from '@/lib/whiteboard/element-reference';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -134,9 +136,10 @@ export function CanvasToolbar({
   const showSceneNavigation =
     (scenesCount > 1 || !!nextOpensEnd) && !(mobile && showStopDiscussion && onStopDiscussion);
 
-  const whiteboardElementCount = useStageStore(
-    (s) => s.stage?.whiteboard?.[0]?.elements?.length || 0,
-  );
+  const stage = useStageStore((s) => s.stage);
+  const runtimeProjection = useCanvasStore.use.runtimeWhiteboardProjection();
+  const whiteboardElementCount =
+    getDisplayedWhiteboard(stage, runtimeProjection).whiteboard?.elements?.length || 0;
 
   // The mobile toolbar opens a touch-friendly settings dialog.
   const mobileVolumeTrigger = useRef<HTMLButtonElement>(null);
@@ -446,10 +449,12 @@ export function CanvasToolbar({
             }}
             className={cn(
               ctrlBtn,
-              'w-6 h-6',
+              mobile
+                ? 'w-6 h-6'
+                : 'w-auto h-7 px-2.5 gap-1.5 rounded-full border border-border/70 bg-background/70 hover:bg-muted',
               whiteboardOpen
-                ? 'text-violet-600 dark:text-violet-400'
-                : 'text-gray-500 dark:text-gray-400',
+                ? 'border-primary/40 bg-primary/10 text-primary'
+                : 'text-muted-foreground hover:text-foreground',
             )}
             title={whiteboardOpen ? t('whiteboard.minimize') : t('whiteboard.open')}
             aria-label={whiteboardOpen ? t('whiteboard.minimize') : t('whiteboard.open')}
@@ -457,10 +462,23 @@ export function CanvasToolbar({
             {mobile ? (
               <Presentation className="w-3.5 h-3.5" />
             ) : (
-              <PencilLine className="w-3.5 h-3.5" />
+              <>
+                <PencilLine className="w-3.5 h-3.5" />
+                <span aria-hidden="true" className="text-[11px] font-medium">
+                  Board
+                </span>
+                {whiteboardElementCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="rounded-full bg-primary/15 px-1.5 text-[10px] font-semibold tabular-nums text-primary"
+                  >
+                    {whiteboardElementCount}
+                  </span>
+                )}
+              </>
             )}
-            {!whiteboardOpen && whiteboardElementCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 bg-violet-500 dark:bg-violet-400 rounded-full" />
+            {mobile && !whiteboardOpen && whiteboardElementCount > 0 && (
+              <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 bg-primary rounded-full" />
             )}
           </button>
 

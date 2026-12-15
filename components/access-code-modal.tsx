@@ -18,14 +18,24 @@ export function AccessCodeModal({ open, onSuccess }: AccessCodeModalProps) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const titleId = useId();
   const inputId = useId();
+  const errorId = useId();
 
   useEffect(() => {
     if (open && inputRef.current) {
       inputRef.current.focus();
     }
   }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) {
+        clearTimeout(successTimerRef.current);
+      }
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -42,7 +52,7 @@ export function AccessCodeModal({ open, onSuccess }: AccessCodeModalProps) {
 
       if (res.ok) {
         setSuccess(true);
-        setTimeout(onSuccess, 600);
+        successTimerRef.current = setTimeout(onSuccess, 600);
       } else {
         setError(t('accessCode.error'));
         setCode('');
@@ -50,6 +60,7 @@ export function AccessCodeModal({ open, onSuccess }: AccessCodeModalProps) {
       }
     } catch {
       setError(t('accessCode.error'));
+      inputRef.current?.focus();
     } finally {
       setLoading(false);
     }
@@ -68,17 +79,10 @@ export function AccessCodeModal({ open, onSuccess }: AccessCodeModalProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.3 } }}
         >
-          {/* Background — calm optical spotlight + fine coordinate grid */}
-          <div className="absolute inset-0 bg-slate-50 dark:bg-[#0b0e1a]">
+          {/* Background — Chalk Vellum / Optical Slate surface with fine grid */}
+          <div className="absolute inset-0 bg-background">
             <div
-              className="absolute inset-0 opacity-75 dark:opacity-55"
-              style={{
-                backgroundImage:
-                  'radial-gradient(ellipse 70% 50% at 50% 18%, rgba(124, 58, 237, 0.14) 0%, transparent 72%)',
-              }}
-            />
-            <div
-              className="absolute inset-0 opacity-[0.035] dark:opacity-[0.05]"
+              className="absolute inset-0 opacity-[0.03] dark:opacity-[0.045]"
               style={{
                 backgroundImage:
                   'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
@@ -95,7 +99,7 @@ export function AccessCodeModal({ open, onSuccess }: AccessCodeModalProps) {
             exit={{ opacity: 0, y: -16, scale: 0.97 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-8 shadow-xl shadow-slate-900/[0.06] dark:border-slate-800 dark:bg-[#14192d]/95 dark:shadow-black/40">
+            <div className="rounded-xl border border-border bg-card p-8 shadow-lg">
               {/* Brand lockup */}
               <div className="mb-6 flex justify-center">
                 <KalaiScopeLockup size="sm" showTamilBadge />
@@ -104,12 +108,13 @@ export function AccessCodeModal({ open, onSuccess }: AccessCodeModalProps) {
               {/* Title */}
               <h1
                 id={titleId}
-                className="mb-1.5 text-center text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-50"
+                style={{ fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)" }}
+                className="mb-1.5 text-center text-xl font-semibold tracking-tight text-foreground"
               >
                 {t('accessCode.title')}
               </h1>
 
-              <p className="mb-6 text-center text-sm leading-snug text-slate-600 dark:text-slate-300">
+              <p className="mb-6 text-center text-sm leading-snug text-muted-foreground">
                 {t('home.slogan')}
               </p>
 
@@ -123,6 +128,8 @@ export function AccessCodeModal({ open, onSuccess }: AccessCodeModalProps) {
                     id={inputId}
                     ref={inputRef}
                     type="password"
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={error ? errorId : undefined}
                     placeholder={t('accessCode.placeholder')}
                     value={code}
                     onChange={(e) => {
@@ -169,6 +176,8 @@ export function AccessCodeModal({ open, onSuccess }: AccessCodeModalProps) {
                 <AnimatePresence mode="wait">
                   {error && (
                     <motion.p
+                      id={errorId}
+                      role="alert"
                       className="text-center text-sm text-destructive"
                       initial={{ opacity: 0, y: -4, height: 0 }}
                       animate={{ opacity: 1, y: 0, height: 'auto' }}
