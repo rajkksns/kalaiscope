@@ -20,7 +20,7 @@ Unlike static slide generators or single-turn chat interfaces, KalaiScope orches
 
 ## Operating Context
 
-- Primary cloud deployment served 24/7 over HTTPS (`https://kalaiscope.onrender.com`), guarded by an optional shared access-code modal on first visit.
+- Primary cloud deployment served 24/7 over HTTPS (`https://kalaiscope-h7a3.onrender.com`), guarded by an optional shared access-code modal on first visit.
 - Classic entry composer (`app/classic-home.tsx`), live classroom playback stage (`app/classroom/[id]`), PBL workspace (`components/scene-renderers/pbl/`), and built-in classroom editor (`NEXT_PUBLIC_MAIC_EDITOR_ENABLED=true`, `NEXT_PUBLIC_ENABLE_PPTX_IMPORT=true`).
 - Used on both desktop/laptop projectors in classrooms and mobile viewports (`390x844`).
 

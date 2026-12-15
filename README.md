@@ -6,7 +6,7 @@
 
 **Where Technical Storytelling Meets Live AI Classrooms**
 
-Live Cloud App: **https://kalaiscope.onrender.com**
+Live Cloud App: **https://kalaiscope-h7a3.onrender.com**
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/rajkksns/kalaiscope)
 
