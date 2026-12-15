@@ -12,6 +12,7 @@ interface KalaiScopeMarkProps {
 interface KalaiScopeLockupProps {
   size?: LockupSize;
   showTamilBadge?: boolean;
+  heading?: boolean;
   className?: string;
 }
 
@@ -126,11 +127,11 @@ export function KalaiScopeLockup({
   showTamilBadge = true,
   heading = false,
   className,
-}: KalaiScopeLockupProps & { heading?: boolean }) {
+}: KalaiScopeLockupProps) {
   const scale = SIZE_CLASSES[size];
 
   return (
-    <div className={cn('inline-flex flex-wrap items-center gap-2.5 select-none', className)}>
+    <div dir="ltr" className={cn('inline-flex flex-wrap items-center gap-2.5 select-none', className)}>
       {heading ? (
         <h1 className="sr-only">KalaiScope</h1>
       ) : (
@@ -154,13 +155,13 @@ export function KalaiScopeLockup({
         <span
           aria-hidden="true"
           className={cn(
-            'inline-flex items-center rounded-md border border-border bg-card/80 text-muted-foreground',
+            'inline-flex items-center rounded-full border border-violet-400/30 bg-[#5b21b6] dark:bg-[#6d28d9] text-[#f5f3ff] shadow-2xs',
             scale.pillText,
           )}
         >
           <svg
             viewBox="0 0 72 22"
-            className="h-[14px] w-auto fill-current"
+            className="h-[1.05em] w-auto fill-current"
             aria-hidden="true"
           >
             <g>

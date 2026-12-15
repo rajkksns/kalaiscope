@@ -156,6 +156,12 @@ const DECK_DEPTH_OPTIONS = [
   DECK_DEPTH_PRESETS.deep,
 ] as const;
 
+const DEPTH_SUBLABELS: Record<DeckDepthId, string> = {
+  brief: 'Summary',
+  standard: 'Lecture',
+  deep: 'Full course',
+};
+
 const log = createLogger('Home');
 
 const RECENT_OPEN_STORAGE_KEY = 'recentClassroomsOpen';
@@ -797,52 +803,64 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
         {/* Theme Selector */}
         <div className="relative">
           <button
+            type="button"
             aria-label={t('settings.theme')}
+            aria-expanded={themeOpen}
+            aria-haspopup="true"
             onClick={() => {
               setThemeOpen(!themeOpen);
             }}
-            className="p-2 rounded-full text-gray-400 dark:text-gray-500 hover:bg-white dark:hover:bg-gray-700 hover:text-gray-800 dark:hover:text-gray-200 hover:shadow-sm transition-all"
+            className="p-2 rounded-full text-muted-foreground hover:bg-accent hover:text-foreground transition-all cursor-pointer"
           >
             {theme === 'light' && <Sun className="w-4 h-4" />}
             {theme === 'dark' && <Moon className="w-4 h-4" />}
             {theme === 'system' && <Monitor className="w-4 h-4" />}
           </button>
           {themeOpen && (
-            <div className="absolute top-full mt-2 right-0 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg overflow-hidden z-50 min-w-[140px]">
+            <div className="absolute top-full mt-2 right-0 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg overflow-hidden z-50 min-w-[140px]">
               <button
+                type="button"
+                aria-pressed={theme === 'light'}
                 onClick={() => {
                   setTheme('light');
                   setThemeOpen(false);
                 }}
                 className={cn(
-                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2',
-                  theme === 'light' && 'bg-primary/10 text-primary font-medium',
+                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer',
+                  theme === 'light' &&
+                    'bg-primary/12 text-primary dark:bg-violet-500/20 dark:text-violet-200 font-medium',
                 )}
               >
                 <Sun className="w-4 h-4" />
                 {t('settings.themeOptions.light')}
               </button>
               <button
+                type="button"
+                aria-pressed={theme === 'dark'}
                 onClick={() => {
                   setTheme('dark');
                   setThemeOpen(false);
                 }}
                 className={cn(
-                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2',
-                  theme === 'dark' && 'bg-primary/10 text-primary font-medium',
+                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer',
+                  theme === 'dark' &&
+                    'bg-primary/12 text-primary dark:bg-violet-500/20 dark:text-violet-200 font-medium',
                 )}
               >
                 <Moon className="w-4 h-4" />
                 {t('settings.themeOptions.dark')}
               </button>
               <button
+                type="button"
+                aria-pressed={theme === 'system'}
                 onClick={() => {
                   setTheme('system');
                   setThemeOpen(false);
                 }}
                 className={cn(
-                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2',
-                  theme === 'system' && 'bg-primary/10 text-primary font-medium',
+                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer',
+                  theme === 'system' &&
+                    'bg-primary/12 text-primary dark:bg-violet-500/20 dark:text-violet-200 font-medium',
                 )}
               >
                 <Monitor className="w-4 h-4" />
@@ -852,14 +870,15 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
           )}
         </div>
 
-        <div className="w-[1px] h-4 bg-gray-200 dark:bg-gray-700" />
+        <div className="w-[1px] h-4 bg-border" />
 
         {/* Settings Button */}
         <div className="home-desktop-settings relative">
           <button
+            type="button"
             aria-label={t('settings.title')}
             onClick={() => setSettingsOpen(true)}
-            className="p-2 rounded-full text-gray-400 dark:text-gray-500 hover:bg-white dark:hover:bg-gray-700 hover:text-gray-800 dark:hover:text-gray-200 hover:shadow-sm transition-all group"
+            className="p-2 rounded-full text-muted-foreground hover:bg-accent hover:text-foreground transition-all group cursor-pointer"
           >
             <Settings className="w-4 h-4 group-hover:rotate-90 transition-transform duration-500" />
           </button>
@@ -915,7 +934,7 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
             </p>
           </>
         ) : (
-          <div className="w-full flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+          <div className="w-full flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
             <div
               data-testid="home-brand-lockup"
               className={cn(
@@ -925,15 +944,21 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
             >
               <KalaiScopeLockup size="lg" showTamilBadge heading />
             </div>
-            <p
-              style={{ fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)" }}
+            <div
+              data-testid="home-faculty-badge"
               className={cn(
-                'home-slogan md:text-right text-sm md:text-[15px] font-semibold text-muted-foreground max-w-xs text-balance leading-snug',
+                'inline-flex items-center gap-2.5 self-start md:self-auto rounded-full border border-border bg-card px-3.5 py-1.5 text-xs md:text-[13px] font-semibold text-foreground shadow-2xs',
                 heroEnter('fade-in duration-300 delay-200'),
               )}
             >
-              {t('home.slogan')}
-            </p>
+              <img
+                src="/avatars/teacher.png"
+                alt=""
+                aria-hidden="true"
+                className="size-7 rounded-full object-cover ring-1 ring-primary/25 shrink-0"
+              />
+              <span>Mr.Rajkumar KK · SNS ECE</span>
+            </div>
           </div>
         )}
 
@@ -944,10 +969,35 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
             heroEnter('fade-in zoom-in-97 duration-300 delay-350'),
           )}
         >
-          <div className="home-composer w-full rounded-xl border border-border bg-card shadow-sm transition-all focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/12">
+          <div className="home-composer w-full rounded-2xl border border-border bg-card shadow-md transition-all">
+            {/* ── Optical Lecture Studio masthead inside composer ── */}
+            {!mobile && (
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-1">
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-primary dark:text-violet-300">
+                    Create Your Interactive Lecture
+                  </span>
+                  <span className="inline-flex items-center rounded-full border border-teal-700/30 bg-teal-50/80 dark:border-teal-400/30 dark:bg-teal-950/45 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-teal-800 dark:text-teal-300">
+                    SVG Diagrams + Live Chalkboard
+                  </span>
+                </div>
+                <div className="px-5 pb-3.5">
+                  <h2
+                    style={{ fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)" }}
+                    className="text-xl md:text-[26px] font-bold tracking-tight text-foreground leading-snug"
+                  >
+                    One prompt. Live classroom &amp; chalkboard.
+                  </h2>
+                  <p className="text-xs md:text-[13px] text-muted-foreground mt-0.5">
+                    {t('home.slogan')}
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* ── Greeting + Profile + Agents ── */}
             {!mobile && (
-              <div className="home-profile relative z-20 flex flex-wrap items-start justify-between gap-2 border-b border-border/60 pb-2">
+              <div className="home-profile relative z-20 flex flex-wrap items-start justify-between gap-2 border-y border-border/60 bg-muted/25 pb-2">
                 <GreetingBar />
                 <div className="px-2 sm:pr-3 pt-2 sm:pt-3.5 shrink-0 ml-auto">
                   <AgentBar />
@@ -956,21 +1006,33 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
             )}
 
             {/* Textarea */}
-            <textarea
-              ref={textareaRef}
-              data-testid="home-requirement"
-              aria-label={t('home.mobilePlaceholder')}
-              placeholder={t(mobile ? 'home.mobilePlaceholder' : 'upload.requirementPlaceholder')}
-              className="w-full resize-none border-0 bg-transparent px-4 pt-3 pb-2 text-[14px] leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus:outline-none min-h-[132px] max-h-[300px]"
-              value={form.requirement}
-              onChange={(e) => updateForm('requirement', e.target.value)}
-              onKeyDown={handleKeyDown}
-              rows={mobile ? 2 : 4}
-            />
+            <div
+              className={cn(
+                !mobile &&
+                  'mx-4 mt-3.5 rounded-xl border-2 border-primary/40 bg-background/75 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all',
+              )}
+            >
+              <textarea
+                ref={textareaRef}
+                data-testid="home-requirement"
+                aria-label={t('home.mobilePlaceholder')}
+                placeholder={t(
+                  mobile ? 'home.mobilePlaceholder' : 'upload.requirementPlaceholder',
+                )}
+                className={cn(
+                  'w-full resize-none border-0 bg-transparent px-4 pt-3 pb-2 text-[14px] leading-relaxed text-foreground placeholder:text-muted-foreground/85 focus:outline-none',
+                  mobile ? 'min-h-[48px] max-h-[144px]' : 'min-h-[120px] max-h-[300px]',
+                )}
+                value={form.requirement}
+                onChange={(e) => updateForm('requirement', e.target.value)}
+                onKeyDown={handleKeyDown}
+                rows={mobile ? 2 : 4}
+              />
+            </div>
 
             {/* Quick-start editorial lecture prompts when input is empty */}
             {!mobile && !form.requirement.trim() && (
-              <div className="px-4 pb-3 flex flex-wrap items-center gap-1.5">
+              <div className="px-4 pt-2.5 pb-1 flex flex-wrap items-center gap-1.5">
                 {STARTER_TOPIC_CHIPS.map((chip) => (
                   <button
                     key={chip.label}
@@ -987,17 +1049,20 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
               </div>
             )}
 
-            {/* Slide deck depth preset bar (standard/interactive generation only) */}
-            {!form.vocationalTestMode && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-3 py-2">
-                <span className="text-[11px] font-medium text-muted-foreground">
-                  Slide deck depth
-                </span>
+            {/* Slide deck depth preset bar (desktop horizontal grid; mobile selector lives inside Options dialog) */}
+            {!mobile && !form.vocationalTestMode && (
+              <div className="px-4 py-3 border-t border-border/60 mt-2">
+                <div className="flex flex-wrap items-baseline gap-2 mb-2">
+                  <span className="text-xs font-bold text-foreground">Slide deck depth</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    Slides, diagrams &amp; speaker notes
+                  </span>
+                </div>
                 <div
                   data-testid="deck-depth-selector"
                   role="group"
                   aria-label="Slide deck depth"
-                  className="inline-flex flex-wrap items-center rounded-lg border border-border bg-background/70 p-0.5 gap-0.5"
+                  className="grid grid-cols-1 md:grid-cols-3 gap-2"
                 >
                   {DECK_DEPTH_OPTIONS.map((preset) => {
                     const active = form.deckDepth === preset.id;
@@ -1009,13 +1074,23 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
                         data-depth={preset.id}
                         onClick={() => updateForm('deckDepth', preset.id)}
                         className={cn(
-                          'rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap',
+                          'flex items-center justify-between gap-2 min-w-0 rounded-xl border px-3.5 py-2.5 text-left transition-all cursor-pointer',
                           active
-                            ? 'bg-primary text-primary-foreground shadow-xs'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-muted/70',
+                            ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                            : 'border-border bg-background/80 text-foreground hover:border-primary/40 hover:bg-muted/50',
                         )}
                       >
-                        {preset.label} · {preset.shortRange}
+                        <span className="text-[13px] font-bold truncate">
+                          {preset.label} · {preset.shortRange}
+                        </span>
+                        <span
+                          className={cn(
+                            'font-mono text-[11px] font-medium shrink-0',
+                            active ? 'text-primary-foreground/90' : 'text-muted-foreground',
+                          )}
+                        >
+                          {DEPTH_SUBLABELS[preset.id]}
+                        </span>
                       </button>
                     );
                   })}
@@ -1024,7 +1099,7 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
             )}
 
             {/* Toolbar row */}
-            <div className="home-composer-controls px-3 pb-3 pt-1.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="home-composer-controls px-4 pb-4 pt-2.5 border-t border-border/60 flex flex-wrap items-center justify-between gap-2">
               <div className="home-desktop-generation flex items-center gap-1 min-w-0">
                 {!mobile && generationToolbar}
               </div>
@@ -1099,13 +1174,13 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
                   onClick={handleGenerate}
                   disabled={!canGenerate || preparingGenerate}
                   className={cn(
-                    'home-send shrink-0 h-8 rounded-lg flex items-center justify-center gap-1.5 transition-all px-3',
+                    'home-send shrink-0 h-9 rounded-xl flex items-center justify-center gap-1.5 transition-all px-4',
                     canGenerate && !preparingGenerate
                       ? 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm cursor-pointer'
                       : 'bg-muted text-muted-foreground/40 cursor-not-allowed',
                   )}
                 >
-                  <span className="text-xs font-medium">
+                  <span className="text-xs md:text-[13px] font-semibold">
                     {preparingGenerate ? t('stage.generating') : t('toolbar.enterClassroom')}
                   </span>
                   {preparingGenerate ? (
@@ -1682,6 +1757,48 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
                       label={t('toolbar.interactiveModeLabel')}
                       onPressedChange={(pressed) => updateForm('interactiveMode', pressed)}
                     />
+                    {!form.vocationalTestMode && (
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          Slide deck depth
+                        </p>
+                        <div
+                          data-testid="mobile-deck-depth-selector"
+                          role="group"
+                          aria-label="Slide deck depth"
+                          className="grid grid-cols-3 gap-2"
+                        >
+                          {DECK_DEPTH_OPTIONS.map((preset) => {
+                            const active = form.deckDepth === preset.id;
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                aria-pressed={active}
+                                data-depth={preset.id}
+                                onClick={() => updateForm('deckDepth', preset.id)}
+                                className={cn(
+                                  'rounded-xl border px-2.5 py-2 text-center text-xs font-semibold transition-colors',
+                                  active
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-border bg-background text-foreground',
+                                )}
+                              >
+                                <div>{preset.label}</div>
+                                <div
+                                  className={cn(
+                                    'text-[10px] font-mono',
+                                    active ? 'text-primary-foreground/90' : 'text-muted-foreground',
+                                  )}
+                                >
+                                  {preset.shortRange}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                     <button
                       type="button"
                       className="flex h-11 items-center gap-2 text-sm"
@@ -1726,7 +1843,7 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
       )}
 
       {/* Footer — flows with content, at the very end */}
-      <div className="home-footer mt-auto pt-12 pb-4 text-center text-xs text-slate-500 dark:text-slate-400">
+      <div className="home-footer mt-auto pt-12 pb-4 text-center text-xs text-muted-foreground">
         {t('home.footerAttribution')}
       </div>
     </div>

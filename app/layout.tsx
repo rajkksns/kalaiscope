@@ -40,13 +40,13 @@ import '@fontsource-variable/inter';
 import './slide-fonts';
 
 /**
- * Applies the dark theme before the first paint. `ThemeProvider` resolves the
- * theme (the `theme` key in localStorage, else the system preference) only
- * once the page's scripts run, so a server-rendered page would otherwise be
- * painted light and flip to dark afterwards. Keep in step with
- * `lib/hooks/use-theme.tsx`.
+ * Applies the dark theme before the first paint when explicitly enabled.
+ * First-time visitors (no stored theme) default to Chalk Vellum light so the
+ * initial SSR/client frame matches the Optical Lecture Studio palette, while
+ * explicit `'dark'` or `'system'` preferences apply dark mode when active. Keep
+ * in step with `lib/hooks/use-theme.tsx`.
  */
-const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem('theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem('theme');if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
 
 // Keep the browser's default cutout avoidance: full-screen routes such as
 // classroom do not yet pad their controls for edge-to-edge rendering.

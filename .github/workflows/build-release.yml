@@ -2,6 +2,12 @@ name: Build Precompiled KalaiScope Standalone Bundle
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Immutable GitHub release tag (e.g. v1.6.4)'
+        required: false
+        default: 'v1.6.4'
+        type: string
 
 permissions:
   contents: write
@@ -21,14 +27,19 @@ jobs:
           docker cp "$cid:/bundle/." /tmp/out/
           docker rm "$cid"
           tar -czf kalaiscope-standalone-alpine.tar.gz -C /tmp/out .
-          ls -lh kalaiscope-standalone-alpine.tar.gz
+          sha256sum kalaiscope-standalone-alpine.tar.gz > kalaiscope-standalone-alpine.tar.gz.sha256
+          ls -lh kalaiscope-standalone-alpine.tar.gz kalaiscope-standalone-alpine.tar.gz.sha256
+          cat kalaiscope-standalone-alpine.tar.gz.sha256
 
-      - name: Publish to GitHub Release v1.6.3
+      - name: Publish immutable GitHub release bundle
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'v1.6.4' }}
         run: |
-          if gh release view v1.6.3 >/dev/null 2>&1; then
-            gh release upload v1.6.3 kalaiscope-standalone-alpine.tar.gz --clobber
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" kalaiscope-standalone-alpine.tar.gz kalaiscope-standalone-alpine.tar.gz.sha256 --clobber
           else
-            gh release create v1.6.3 kalaiscope-standalone-alpine.tar.gz --title "KalaiScope v1.6.3 Alpine Standalone Bundle" --notes "Precompiled Next.js standalone bundle for Render 512 MB Free Tier deployment."
+            gh release create "$RELEASE_TAG" kalaiscope-standalone-alpine.tar.gz kalaiscope-standalone-alpine.tar.gz.sha256 \
+              --title "KalaiScope $RELEASE_TAG Alpine Standalone Bundle" \
+              --notes "Immutable Next.js standalone bundle and SHA256 digest for Render Free Tier deployment."
           fi

@@ -101,6 +101,9 @@ test.describe('Home library skeleton', () => {
 
   test('is dark from the first paint in dark mode', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'dark' });
+    await context.addInitScript(() => {
+      localStorage.setItem('theme', 'system');
+    });
     const page = await context.newPage();
     await page.route('**/_next/static/**/*.js', (route) => route.abort());
     await page.goto('/');

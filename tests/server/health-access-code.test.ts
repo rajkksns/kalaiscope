@@ -29,6 +29,7 @@ describe('health access-code configuration', () => {
     'reports runtime configuration without exposing ACCESS_CODE=%j',
     async (code) => {
       vi.stubEnv('ACCESS_CODE', code);
+      vi.stubEnv('KALAISCOPE_RELEASE', '');
       await configureSlots({ tts: 'mm', image: null });
 
       // Health remains available to deployment probes without an access cookie.
@@ -43,6 +44,7 @@ describe('health access-code configuration', () => {
         success: true,
         status: 'ok',
         version: expect.any(String),
+        release: null,
         accessCodeConfigured: Boolean(code),
         capabilities: {
           webSearch: false,
