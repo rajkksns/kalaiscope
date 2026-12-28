@@ -1,8 +1,8 @@
 FROM node:22-alpine
 WORKDIR /app
 
-ARG RELEASE_TAG=v1.6.6
-ARG TARBALL_SHA256=80100b71075731486249dadbfe08c259899e08dd4cb20c9e971fe9325575b21d
+ARG RELEASE_TAG=v1.6.7
+ARG TARBALL_SHA256=ed489be410fa01151d045e57a3765e6b1a4b365652c25a4b3898e72767c98cd7
 ENV KALAISCOPE_RELEASE=${RELEASE_TAG}
 
 RUN apk add --no-cache libc6-compat cairo pango jpeg giflib librsvg ttf-dejavu fontconfig curl tar && \
