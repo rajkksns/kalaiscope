@@ -1,6 +1,7 @@
 import {
   isAccessTokenSignatureFormatValid,
   isAccessTokenTimestampValid,
+  resolveAccessTokenSigningKey,
 } from './access-token-shared';
 
 /**
@@ -11,50 +12,46 @@ import {
  * Crypto API (no `node:crypto`) so Edge middleware can import it.
  */
 
-/** Convert string to Uint8Array */
-function encode(str: string): Uint8Array {
-  return new TextEncoder().encode(str);
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
 }
 
-/** Convert ArrayBuffer to hex string */
-function bufToHex(buf: ArrayBuffer): string {
-  return Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+function hexToBytes(hex: string): Uint8Array {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
 }
 
-/** Verify an HMAC-signed token using Web Crypto API (Edge-compatible) */
+/** Verify an HMAC-signed token using Web Crypto API (Edge-compatible). */
 export async function verifyAccessTokenEdge(token: string, accessCode: string): Promise<boolean> {
+  if (!accessCode) return false;
+
   const dotIndex = token.indexOf('.');
   if (dotIndex === -1) return false;
 
   const timestamp = token.substring(0, dotIndex);
   const signature = token.substring(dotIndex + 1);
 
-  // Reject expired, future-dated, and malformed timestamps before spending
-  // work on the HMAC comparison.
   if (!isAccessTokenTimestampValid(timestamp)) return false;
-
-  // Canonical lowercase hex only, matching the Node verifier.
   if (!isAccessTokenSignatureFormatValid(signature)) return false;
 
-  const keyData = encode(accessCode);
+  const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw',
-    keyData.buffer as ArrayBuffer,
+    toArrayBuffer(encoder.encode(resolveAccessTokenSigningKey(accessCode))),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
-    ['sign'],
+    ['verify'],
   );
 
-  const data = encode(timestamp);
-  const expected = bufToHex(await crypto.subtle.sign('HMAC', key, data.buffer as ArrayBuffer));
-
-  // Constant-length comparison (not truly constant-time in JS, but sufficient here)
-  if (signature.length !== expected.length) return false;
-  let mismatch = 0;
-  for (let i = 0; i < signature.length; i++) {
-    mismatch |= signature.charCodeAt(i) ^ expected.charCodeAt(i);
-  }
-  return mismatch === 0;
+  return crypto.subtle.verify(
+    'HMAC',
+    key,
+    toArrayBuffer(hexToBytes(signature)),
+    toArrayBuffer(encoder.encode(timestamp)),
+  );
 }

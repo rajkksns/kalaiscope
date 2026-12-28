@@ -1,9 +1,69 @@
 import { modelAuthorizationResponse } from '@/lib/server/api-response';
+import { cookiesAreSecure } from '@/lib/server/cookie-secure';
 import { LEGACY_IMPORT_HEADER } from '@/lib/persistence/legacy-import-bindings';
 
 import { resolveRequestOwner } from './resolve';
 import { resolveResponseSetCookies } from './set-cookie';
 import type { OwnerAuthRequest, OwnerPrincipal } from './types';
+
+function readAccessTokenCookie(req: OwnerAuthRequest): string | null {
+  const cookieHeader = req.headers.get('cookie');
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(';')) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) continue;
+    if (part.slice(0, eqIdx).trim() === 'openmaic_access') {
+      return part.slice(eqIdx + 1).trim() || null;
+    }
+  }
+  return null;
+}
+
+function expiredAccessCookieHeader(): string {
+  const securePart = cookiesAreSecure() ? '; Secure' : '';
+  return `openmaic_access=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${securePart}`;
+}
+
+async function verifyPresentedAccessTokenFreshness(
+  req: OwnerAuthRequest,
+): Promise<Response | undefined> {
+  const accessCode = process.env.ACCESS_CODE;
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (!accessCode || !databaseUrl) return undefined;
+
+  const token = readAccessTokenCookie(req);
+  if (!token) return undefined;
+
+  const { verifyAccessToken } = await import('@/lib/server/access-token');
+  const { AccessGateUnavailableError, isAccessTokenFreshForGate } =
+    await import('@/lib/server/access-code-store');
+
+  const rejectUnauthorized = () =>
+    Response.json(
+      { success: false, errorCode: 'INVALID_REQUEST', error: 'Access code required' },
+      { status: 401, headers: { 'Set-Cookie': expiredAccessCookieHeader() } },
+    );
+
+  if (!verifyAccessToken(token, accessCode)) {
+    return rejectUnauthorized();
+  }
+
+  try {
+    return (await isAccessTokenFreshForGate(token)) ? undefined : rejectUnauthorized();
+  } catch (error) {
+    if (error instanceof AccessGateUnavailableError) {
+      return Response.json(
+        {
+          success: false,
+          errorCode: 'INTERNAL_ERROR',
+          error: 'Access verification temporarily unavailable',
+        },
+        { status: 503 },
+      );
+    }
+    throw error;
+  }
+}
 
 /**
  * Route-handler helpers over {@link resolveRequestOwner}.
@@ -38,6 +98,9 @@ export type RequestOwnerResolution =
 export async function authenticateRequestOwner(
   req: OwnerAuthRequest,
 ): Promise<RequestOwnerResolution> {
+  const staleGateResponse = await verifyPresentedAccessTokenFreshness(req);
+  if (staleGateResponse) return { ok: false, response: staleGateResponse };
+
   const outcome = await resolveRequestOwner(req);
   if (!outcome.ok) return { ok: false, response: invalidOwnerCredentialResponse() };
   const responseHeaders = new Headers();

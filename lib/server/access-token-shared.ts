@@ -25,7 +25,7 @@ export const ACCESS_TOKEN_CLOCK_SKEW_SECONDS = 5 * 60;
  *
  * Shared by both verifiers so they agree on non-canonical signatures. Node's
  * `Buffer.from(sig, 'hex')` silently accepts uppercase hex and stops at the
- * first non-hex character, whereas the constant-time string compare in the Edge
+ * first non-hex character, whereas the constant-time compare in the Edge
  * verifier rejects both; without this check the Node and Edge verifiers would
  * disagree about the same token.
  */
@@ -62,4 +62,45 @@ export function isAccessTokenTimestampValid(timestamp: string, now: number = Dat
   if (ageMs < -ACCESS_TOKEN_CLOCK_SKEW_SECONDS * 1000) return false;
 
   return true;
+}
+
+function readEnvTrimmed(name: string): string | undefined {
+  if (typeof process === 'undefined') return undefined;
+  const trimmed = process.env[name]?.trim();
+  return trimmed || undefined;
+}
+
+/**
+ * Derive the HMAC signing key for access tokens, incorporating an optional
+ * rotation epoch (`KALAISCOPE_ACCESS_EPOCH`) and server instance secret
+ * (`OPENMAIC_SECRET_KEY`) so offline forging using leaked legacy env values
+ * fails and rotated epochs invalidate prior cookies at Node and Edge.
+ */
+export function resolveAccessTokenSigningKey(
+  accessCode: string,
+  epoch: string | undefined = readEnvTrimmed('KALAISCOPE_ACCESS_EPOCH'),
+  instanceSecret: string | undefined = readEnvTrimmed('OPENMAIC_SECRET_KEY'),
+): string {
+  const epochPart = epoch?.trim();
+  const secretPart = instanceSecret?.trim();
+  if (!epochPart && !secretPart) return accessCode;
+
+  const parts = [accessCode];
+  if (epochPart) parts.push(`epoch:${epochPart}`);
+  if (secretPart) parts.push(`secret:${secretPart}`);
+  return parts.join('\0');
+}
+
+/**
+ * Extract and validate the numeric millisecond timestamp prefix from an
+ * access token, returning `null` for malformed, expired, or skewed tokens.
+ */
+export function parseAccessTokenTimestampMs(token: string, now: number = Date.now()): number | null {
+  const dotIndex = token.indexOf('.');
+  if (dotIndex === -1) return null;
+
+  const timestamp = token.substring(0, dotIndex);
+  if (!isAccessTokenTimestampValid(timestamp, now)) return null;
+
+  return Number(timestamp);
 }

@@ -3,12 +3,14 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import {
   isAccessTokenSignatureFormatValid,
   isAccessTokenTimestampValid,
+  resolveAccessTokenSigningKey,
 } from './access-token-shared';
 
 /** Create an HMAC-signed token: `timestamp.signature` */
-export function createAccessToken(accessCode: string): string {
-  const timestamp = Date.now().toString();
-  const signature = createHmac('sha256', accessCode).update(timestamp).digest('hex');
+export function createAccessToken(accessCode: string, nowMs: number = Date.now()): string {
+  const timestamp = String(Math.trunc(nowMs));
+  const signingKey = resolveAccessTokenSigningKey(accessCode);
+  const signature = createHmac('sha256', signingKey).update(timestamp).digest('hex');
   return `${timestamp}.${signature}`;
 }
 
@@ -27,7 +29,8 @@ export function verifyAccessToken(token: string, accessCode: string): boolean {
   // Reject non-canonical signatures so this verifier agrees with the Edge one.
   if (!isAccessTokenSignatureFormatValid(signature)) return false;
 
-  const expected = createHmac('sha256', accessCode).update(timestamp).digest('hex');
+  const signingKey = resolveAccessTokenSigningKey(accessCode);
+  const expected = createHmac('sha256', signingKey).update(timestamp).digest('hex');
 
   const sigBuf = Buffer.from(signature, 'hex');
   const expBuf = Buffer.from(expected, 'hex');
