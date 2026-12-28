@@ -46,7 +46,9 @@ export function MoveToFolderMenu({
         className="flex items-center justify-between"
       >
         <span>{t('classroom.ungrouped')}</span>
-        {currentFolderId === undefined && <Check className="size-3.5 text-violet-500" />}
+        {currentFolderId === undefined && (
+          <Check className="size-3.5 text-[#123e33] dark:text-[#eab308]" />
+        )}
       </DropdownMenuItem>
 
       {/* All folders */}
@@ -57,7 +59,9 @@ export function MoveToFolderMenu({
           className="flex items-center justify-between"
         >
           <span className="truncate">{f.name}</span>
-          {currentFolderId === f.id && <Check className="size-3.5 text-violet-500 shrink-0" />}
+          {currentFolderId === f.id && (
+            <Check className="size-3.5 text-[#123e33] dark:text-[#eab308] shrink-0" />
+          )}
         </DropdownMenuItem>
       ))}
 
@@ -82,7 +86,7 @@ export function MoveToFolderMenu({
           title={t('classroom.moveToFolder')}
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute top-2 right-20 size-7 inline-flex items-center justify-center rounded-full bg-black/30 hover:bg-black/50 text-white hover:text-white backdrop-blur-sm opacity-0 transition-opacity z-10 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 pointer-coarse:opacity-100 group-hover:opacity-100"
+          className="absolute top-2 right-20 size-7 inline-flex items-center justify-center rounded-full bg-black/30 hover:bg-black/50 text-white hover:text-white backdrop-blur-sm opacity-0 transition-opacity z-10 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#eab308] pointer-coarse:opacity-100 group-hover:opacity-100"
         >
           <FolderInput className="size-3.5" />
         </button>

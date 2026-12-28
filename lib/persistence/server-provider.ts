@@ -37,12 +37,30 @@ export type PersistencePoolFactory = (connectionString: string) => Pool;
  */
 export const PERSISTENCE_POOL_CONNECTION_TIMEOUT_MS = 10_000;
 
+function resolvePersistencePoolMax(): number | undefined {
+  const raw = process.env.PG_POOL_MAX?.trim();
+  if (!raw) return undefined;
+  if (!/^\d+$/.test(raw)) {
+    console.warn('[PersistencePool] Ignoring invalid PG_POOL_MAX; expected a positive integer');
+    return undefined;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    console.warn('[PersistencePool] Ignoring non-positive PG_POOL_MAX; expected >= 1');
+    return undefined;
+  }
+  return parsed;
+}
+
 /** The persistence pool a deployment gets unless it passes its own factory. */
-export const defaultPersistencePool: PersistencePoolFactory = (connectionString) =>
-  new Pool({
+export const defaultPersistencePool: PersistencePoolFactory = (connectionString) => {
+  const max = resolvePersistencePoolMax();
+  return new Pool({
     connectionString,
     connectionTimeoutMillis: PERSISTENCE_POOL_CONNECTION_TIMEOUT_MS,
+    ...(max !== undefined ? { max } : {}),
   });
+};
 
 /**
  * The process's persistence stores. There is deliberately no document store

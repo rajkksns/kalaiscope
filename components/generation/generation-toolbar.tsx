@@ -232,9 +232,9 @@ export function GenerationToolbar({
 
   // ─── Pill button helper ─────────────────────────────
   const pillCls =
-    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all cursor-pointer select-none whitespace-nowrap border';
-  const pillMuted = `${pillCls} border-border/50 text-muted-foreground/70 hover:text-foreground hover:bg-muted/60`;
-  const pillActive = `${pillCls} border-violet-200/60 dark:border-violet-700/50 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300`;
+    'inline-flex h-9 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer select-none whitespace-nowrap border';
+  const pillMuted = `${pillCls} border-border text-muted-foreground hover:text-foreground hover:bg-muted/60`;
+  const pillActive = `${pillCls} border-[#2dd4bf]/60 bg-[#0f3128] text-[#99f6e4]`;
 
   const materialTrigger =
     courseMaterials.length > 0 ? (
@@ -262,8 +262,11 @@ export function GenerationToolbar({
       </button>
     ) : (
       <button
+        type="button"
         className={pillMuted}
         data-testid="course-material-button"
+        aria-label={t('home.courseMaterials')}
+        title={t('home.courseMaterials')}
         onClick={materialView === 'entry' ? onMaterialOpen : undefined}
       >
         <Paperclip className="size-3.5" />
@@ -328,15 +331,24 @@ export function GenerationToolbar({
         />
         <div className="space-y-3">
           <div
+            role="button"
+            tabIndex={materialsLocked ? -1 : 0}
+            aria-disabled={materialsLocked}
             className={cn(
-              'flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-4 transition-colors',
+              'flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
               isDragging
-                ? 'border-violet-400 bg-violet-50 dark:bg-violet-950/20'
-                : 'border-muted-foreground/20 hover:border-violet-300',
+                ? 'border-[#2dd4bf] bg-[#0f3128]/15 dark:bg-[#0f3128]/40'
+                : 'border-border hover:border-[#eab308]/60',
               materialsLocked ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
             )}
             onClick={() => {
               if (!materialsLocked) fileInputRef.current?.click();
+            }}
+            onKeyDown={(e) => {
+              if (!materialsLocked && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
             }}
             onDragOver={(e) => {
               e.preventDefault();
@@ -443,7 +455,7 @@ export function GenerationToolbar({
           }
           placeholder={t('toolbar.pickModel')}
           ariaLabel={llm ? `${currentProviderName} / ${modelId}` : t('toolbar.pickModel')}
-          className="h-8 w-auto max-w-[260px] gap-1.5 rounded-full px-2.5 text-xs"
+          className="h-9 w-auto max-w-[260px] gap-1.5 rounded-sm px-2.5 text-xs"
           t={t}
         />
       ) : (
@@ -454,11 +466,12 @@ export function GenerationToolbar({
           <Tooltip>
             <TooltipTrigger asChild>
               <button
+                type="button"
                 onClick={() => onSettingsOpen(setupSection)}
                 className={cn(
                   pillCls,
-                  'text-amber-600 dark:text-amber-400 animate-pulse',
-                  'bg-amber-50 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-950/50',
+                  'font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 dark:bg-[#eab308] dark:text-[#101915] dark:hover:bg-[#facc15]',
+                  '[[data-testid="home-chalkboard-wall"]_&]:bg-[#eab308] [[data-testid="home-chalkboard-wall"]_&]:text-[#101915] [[data-testid="home-chalkboard-wall"]_&]:hover:bg-[#facc15]',
                 )}
               >
                 <Bot className="size-3.5" />
@@ -603,7 +616,7 @@ export function CourseMaterialChip({
             'size-6 shrink-0 rounded-md flex items-center justify-center',
             failed
               ? 'bg-destructive/10 text-destructive'
-              : 'bg-violet-100/70 text-violet-600 dark:bg-violet-900/30 dark:text-violet-300',
+              : 'bg-[#0f766e]/15 text-[#0f766e] dark:bg-[#2dd4bf]/15 dark:text-[#2dd4bf]',
           )}
         >
           <MaterialTypeIcon material={material} />
@@ -677,21 +690,21 @@ export function CourseMaterialChip({
       {notices.map((notice) => (
         <p
           key={notice}
-          className="mt-1 pl-8 text-[10px] leading-snug text-amber-600/90 dark:text-amber-400/90"
+          className="mt-1 pl-8 text-[10px] leading-snug text-amber-800 dark:text-amber-300"
         >
           {notice}
         </p>
       ))}
       {material.status === 'uploading' && (
-        <div className="absolute inset-x-0 bottom-0 h-0.5 bg-violet-500/10">
+        <div className="absolute inset-x-0 bottom-0 h-0.5 bg-[#2dd4bf]/15">
           <div
-            className="h-full bg-violet-500 transition-[width]"
+            className="h-full bg-[#2dd4bf] transition-[width]"
             style={{ width: `${percent}%` }}
           />
         </div>
       )}
       {material.status === 'extracting' && (
-        <div className="absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-violet-500/40" />
+        <div className="absolute inset-x-0 bottom-0 h-0.5 animate-pulse bg-[#eab308]/60" />
       )}
     </div>
   );

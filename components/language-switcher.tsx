@@ -44,7 +44,7 @@ export function LanguageSwitcher({ onOpen }: LanguageSwitcherProps) {
             className={cn(
               'cursor-pointer',
               locale === l.code &&
-                'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
+                'bg-[#123e33]/12 text-[#123e33] dark:bg-[#eab308]/18 dark:text-[#facc15] font-medium',
             )}
           >
             {l.label}

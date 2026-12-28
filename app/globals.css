@@ -68,76 +68,84 @@
      fallback fonts. */
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Source Serif 4', Georgia, serif;
-  --background: #f7f6f2;
-  --foreground: #141724;
-  --card: #ffffff;
-  --card-foreground: #141724;
-  --popover: #ffffff;
-  --popover-foreground: #141724;
-  --primary: #5b21b6;
+  --background: #edf1ed;
+  --foreground: #101e19;
+  --card: #f5f8f5;
+  --card-foreground: #101e19;
+  --popover: #f5f8f5;
+  --popover-foreground: #101e19;
+  --primary: #123e33;
   --ks-teal: #0f766e;
-  --ks-ink-soft: #4e5568;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: #eeece4;
-  --muted-foreground: #4e5568;
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.58 0.22 27);
-  --border: #dfddd4;
-  --input: #dfddd4;
-  --ring: #5b21b6;
-  --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --ks-ink-soft: #46574f;
+  --ks-chalk: #eab308;
+  --ks-chalk-ink: #101915;
+  --ks-board: #10211b;
+  --ks-board-rule: #233d33;
+  --primary-foreground: #f4f7f2;
+  --secondary: #e2e8e2;
+  --secondary-foreground: #101e19;
+  --muted: #e2e8e2;
+  --muted-foreground: #46574f;
+  --accent: #e0e8e1;
+  --accent-foreground: #101e19;
+  --destructive: #b91c1c;
+  --border: #c5d1c8;
+  --input: #c5d1c8;
+  --ring: #eab308;
+  --chart-1: #0f766e;
+  --chart-2: #eab308;
+  --chart-3: #123e33;
+  --chart-4: #d97706;
+  --chart-5: #065f46;
+  --radius: 0.375rem;
+  --sidebar: #f5f8f5;
+  --sidebar-foreground: #101e19;
+  --sidebar-primary: #123e33;
+  --sidebar-primary-foreground: #f4f7f2;
+  --sidebar-accent: #e2e8e2;
+  --sidebar-accent-foreground: #101e19;
+  --sidebar-border: #c5d1c8;
+  --sidebar-ring: #eab308;
 }
 
 .dark {
-  --background: #0c101c;
-  --foreground: #f4f2ec;
-  --card: #13192b;
-  --card-foreground: #f4f2ec;
-  --popover: #13192b;
-  --popover-foreground: #f4f2ec;
-  --primary: #6d28d9;
+  --background: #0a1411;
+  --foreground: #eef2ec;
+  --card: #10201b;
+  --card-foreground: #eef2ec;
+  --popover: #10201b;
+  --popover-foreground: #eef2ec;
+  --primary: #eab308;
   --ks-teal: #2dd4bf;
-  --ks-ink-soft: #9aa3ba;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: #182036;
-  --muted-foreground: #9aa3ba;
-  --accent: oklch(0.371 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: #252f48;
-  --input: #2b3754;
-  --ring: #9f7aea;
-  --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --ks-ink-soft: #96aba2;
+  --ks-chalk: #eab308;
+  --ks-chalk-ink: #101915;
+  --ks-board: #10211b;
+  --ks-board-rule: #233d33;
+  --primary-foreground: #101915;
+  --secondary: #172b24;
+  --secondary-foreground: #eef2ec;
+  --muted: #152821;
+  --muted-foreground: #96aba2;
+  --accent: #182f27;
+  --accent-foreground: #eef2ec;
+  --destructive: #f87171;
+  --border: #223a31;
+  --input: #274439;
+  --ring: #eab308;
+  --chart-1: #2dd4bf;
+  --chart-2: #eab308;
+  --chart-3: #34d399;
+  --chart-4: #f59e0b;
+  --chart-5: #14b8a6;
+  --sidebar: #0e1c17;
+  --sidebar-foreground: #eef2ec;
+  --sidebar-primary: #eab308;
+  --sidebar-primary-foreground: #101915;
+  --sidebar-accent: #172b24;
+  --sidebar-accent-foreground: #eef2ec;
+  --sidebar-border: #223a31;
+  --sidebar-ring: #eab308;
 }
 
 @layer base {
@@ -167,6 +175,56 @@
     padding-right: 0 !important;
     margin-right: 0 !important;
   }
+}
+
+/* Green-oxide ceramic wall chalkboard + timber/oxide chalk ledge. */
+.ks-chalkboard {
+  --background: #0b1813;
+  --foreground: #f2f5ef;
+  --card: #10211b;
+  --card-foreground: #f2f5ef;
+  --popover: #0e1e18;
+  --popover-foreground: #f2f5ef;
+  --primary: #eab308;
+  --primary-foreground: #101915;
+  --muted: #152922;
+  --muted-foreground: #9ab0a7;
+  --accent: #183028;
+  --accent-foreground: #f2f5ef;
+  --border: #233d33;
+  --input: #274439;
+  --ring: #eab308;
+  background-color: #10211b;
+  position: relative;
+}
+
+.ks-chalkboard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 24% 28%, rgb(242 245 239 / 0.045), transparent 65%),
+    radial-gradient(ellipse 52% 38% at 78% 68%, rgb(45 212 191 / 0.035), transparent 68%),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 39px,
+      rgb(242 245 239 / 0.03) 39px,
+      rgb(242 245 239 / 0.03) 40px
+    );
+  z-index: 0;
+}
+
+.ks-chalkboard > * {
+  position: relative;
+  z-index: 1;
+}
+
+.ks-chalk-ledge {
+  border-top: 3px solid #6b4f31;
+  background: linear-gradient(180deg, #0d1d17 0%, #091510 100%);
 }
 /* ProseMirror Editor Styles */
 .prosemirror-editor {
@@ -612,7 +670,7 @@ body[data-maic-editor='true'] .editable-element-text li,
  * of every one of them. It is a floor only: a field already above 16px keeps
  * its own size.
  */
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
   textarea,
   .composer-input[contenteditable='true'],

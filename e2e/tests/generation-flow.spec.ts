@@ -314,7 +314,7 @@ test.describe('Generation runs', () => {
     expect(page.url()).toContain(run.stageId);
     await classroom.clickScene(1);
     await expect(scenes.nth(1)).toBeVisible();
-    await expect(scenes.nth(1)).toHaveClass(/bg-purple-50/);
+    await expect(scenes.nth(1)).toHaveClass(/bg-\[#123e33\]/);
   });
 
   test('a failed first scene pauses with Retry, and Retry resumes the run', async ({

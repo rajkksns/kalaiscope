@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, type ComponentPropsWithoutRef } from 'react';
-import { Atom, Check } from 'lucide-react';
+import { Atom } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type DataAttributes = {
@@ -34,25 +34,22 @@ export const InteractiveModeButton = forwardRef<HTMLButtonElement, InteractiveMo
           if (!event.defaultPrevented) onPressedChange(!pressed);
         }}
         className={cn(
-          'relative inline-flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-all active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 motion-reduce:transition-none motion-reduce:active:scale-100 dark:focus-visible:outline-teal-300',
+          'relative inline-flex h-9 shrink-0 cursor-pointer select-none items-center gap-2 whitespace-nowrap rounded-sm border px-3 text-xs font-medium transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2dd4bf] motion-reduce:transition-none motion-reduce:active:scale-100',
           pressed
-            ? 'border-teal-600/50 bg-teal-50 text-teal-900 shadow-xs dark:border-teal-400/45 dark:bg-teal-950/60 dark:text-teal-200'
-            : 'border-border bg-transparent text-muted-foreground hover:border-teal-600/40 hover:text-teal-800 dark:hover:border-teal-400/40 dark:hover:text-teal-200',
+            ? 'border-[#2dd4bf]/70 bg-[#0f3128] text-[#99f6e4]'
+            : 'border-border bg-transparent text-muted-foreground hover:border-[#2dd4bf]/50 hover:text-foreground',
           className,
         )}
       >
-        {pressed && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-[-4px] rounded-full border border-cyan-300/40 dark:border-cyan-300/60 motion-safe:dark:animate-[interactive-mode-breathe_2s_ease-in-out_infinite]"
-          />
-        )}
-        {pressed ? (
-          <Check aria-hidden="true" className="relative z-10 size-3.5" />
-        ) : (
-          <Atom aria-hidden="true" className="relative z-10 size-3.5" />
-        )}
-        <span className="relative z-10">{label}</span>
+        <span
+          aria-hidden="true"
+          className={cn(
+            'size-2 rounded-full transition-colors',
+            pressed ? 'bg-[#2dd4bf] shadow-[0_0_6px_#2dd4bf]' : 'bg-muted-foreground/40',
+          )}
+        />
+        <Atom aria-hidden="true" className="size-3.5" />
+        <span>{label}</span>
       </button>
     );
   },

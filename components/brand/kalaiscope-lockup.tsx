@@ -1,6 +1,5 @@
 'use client';
 
-import { useId } from 'react';
 import { cn } from '@/lib/utils';
 
 type LockupSize = 'sm' | 'md' | 'lg';
@@ -29,27 +28,23 @@ const SIZE_CLASSES: Record<
     mark: 'size-9',
     wordmark: 'text-xl',
     gap: 'gap-2.5',
-    pillText: 'text-[11px] px-2.5 py-0.5',
+    pillText: 'text-[11px] px-2 py-0.5',
   },
   md: {
     mark: 'size-11',
     wordmark: 'text-2xl md:text-3xl',
     gap: 'gap-3',
-    pillText: 'text-xs px-3 py-1',
+    pillText: 'text-xs px-2.5 py-1',
   },
   lg: {
-    mark: 'size-12 md:size-14',
-    wordmark: 'text-3xl md:text-[2.5rem]',
+    mark: 'size-12 md:size-13',
+    wordmark: 'text-3xl md:text-[2.25rem]',
     gap: 'gap-3.5',
-    pillText: 'text-xs md:text-[13px] px-3 py-1',
+    pillText: 'text-xs md:text-[13px] px-2.5 py-1',
   },
 };
 
 export function KalaiScopeMark({ className }: KalaiScopeMarkProps) {
-  const uid = useId().replace(/:/g, '');
-  const bgId = `ks-bg-${uid}`;
-  const waveId = `ks-wave-${uid}`;
-
   return (
     <svg
       viewBox="0 0 128 128"
@@ -57,64 +52,57 @@ export function KalaiScopeMark({ className }: KalaiScopeMarkProps) {
       aria-hidden="true"
       className={cn('shrink-0 select-none', className)}
     >
-      <defs>
-        <linearGradient id={bgId} x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#171133" />
-          <stop offset="55%" stopColor="#2c1669" />
-          <stop offset="100%" stopColor="#4c1d95" />
-        </linearGradient>
-        <linearGradient id={waveId} x1="20" y1="64" x2="108" y2="64" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#a78bfa" />
-          <stop offset="50%" stopColor="#ffffff" />
-          <stop offset="100%" stopColor="#60a5fa" />
-        </linearGradient>
-      </defs>
-
-      <rect x="4" y="4" width="120" height="120" rx="28" fill={`url(#${bgId})`} />
+      <rect x="4" y="4" width="120" height="120" rx="16" fill="#0f221c" />
+      <rect x="5.5" y="5.5" width="117" height="117" rx="14.5" stroke="#254137" strokeWidth="2" />
       <rect
-        x="5"
-        y="5"
-        width="118"
-        height="118"
-        rx="27"
-        stroke="#8b5cf6"
-        strokeOpacity="0.45"
-        strokeWidth="2"
-      />
-      <circle cx="64" cy="64" r="42" stroke="#c4b5fd" strokeOpacity="0.22" strokeWidth="2" />
-
-      <g fillOpacity="0.92">
-        <polygon points="64,20 75,39 64,46 53,39" fill="#a78bfa" />
-        <polygon points="102,42 91,61 79,55 80,41" fill="#3b82f6" />
-        <polygon points="102,86 80,87 79,73 91,67" fill="#10b981" />
-        <polygon points="64,108 53,89 64,82 75,89" fill="#f59e0b" />
-        <polygon points="26,86 37,67 49,73 48,87" fill="#06b6d4" />
-        <polygon points="26,42 48,41 49,55 37,61" fill="#f43f5e" />
-      </g>
-
-      <circle
-        cx="64"
-        cy="64"
-        r="24"
-        fill="#110c27"
-        fillOpacity="0.88"
-        stroke="#c4b5fd"
-        strokeOpacity="0.32"
+        x="12"
+        y="12"
+        width="104"
+        height="104"
+        rx="10"
+        stroke="#eab308"
+        strokeOpacity="0.48"
         strokeWidth="1.5"
       />
 
+      <line
+        x1="64"
+        y1="22"
+        x2="64"
+        y2="106"
+        stroke="#2dd4bf"
+        strokeOpacity="0.22"
+        strokeWidth="1.5"
+        strokeDasharray="3 4"
+      />
+      <line
+        x1="20"
+        y1="64"
+        x2="108"
+        y2="64"
+        stroke="#2dd4bf"
+        strokeOpacity="0.26"
+        strokeWidth="1.5"
+        strokeDasharray="3 4"
+      />
+      <circle cx="64" cy="64" r="34" stroke="#2dd4bf" strokeOpacity="0.18" strokeWidth="1.5" />
+
+      <polygon points="64,14 68,21 64,25 60,21" fill="#eab308" />
+      <polygon points="114,64 107,68 103,64 107,60" fill="#eab308" />
+      <polygon points="64,114 60,107 64,103 68,107" fill="#eab308" />
+      <polygon points="14,64 21,60 25,64 21,68" fill="#eab308" />
+
       <path
-        d="M 22 65 L 38 65 C 44 65 47 38 53 38 C 59 38 62 90 68 90 C 74 90 78 49 84 49 C 89 49 92 65 98 65 L 106 65"
-        stroke={`url(#${waveId})`}
-        strokeWidth="6.5"
+        d="M 31 64 L 38 64 C 43 64 47 34 52.5 34 C 58 34 62 94 67.5 94 C 73 94 77 46 82.5 46 C 88 46 91 64 95 64 L 97 64"
+        stroke="#2dd4bf"
+        strokeWidth="7.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M 22 65 L 38 65 C 44 65 47 38 53 38 C 59 38 62 90 68 90 C 74 90 78 49 84 49 C 89 49 92 65 98 65 L 106 65"
-        stroke="#ffffff"
-        strokeOpacity="0.92"
-        strokeWidth="3"
+        d="M 31 64 L 38 64 C 43 64 47 34 52.5 34 C 58 34 62 94 67.5 94 C 73 94 77 46 82.5 46 C 88 46 91 64 95 64 L 97 64"
+        stroke="#f4f6f0"
+        strokeWidth="3.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -155,7 +143,7 @@ export function KalaiScopeLockup({
         <span
           aria-hidden="true"
           className={cn(
-            'inline-flex items-center rounded-full border border-violet-400/30 bg-[#5b21b6] dark:bg-[#6d28d9] text-[#f5f3ff] shadow-2xs',
+            'inline-flex items-center rounded-sm border border-[#eab308]/55 bg-[#10211b] font-mono text-[#facc15]',
             scale.pillText,
           )}
         >

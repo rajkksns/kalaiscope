@@ -14,7 +14,6 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronLeft,
-  Clock,
   Copy,
   Folder,
   FolderPlus,
@@ -51,7 +50,6 @@ import { useAccessCodeGateOpen } from '@/components/access-code-guard';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { createLogger } from '@/lib/logger';
 import { Button } from '@/components/ui/button';
-import { InputGroup, InputGroupInput, InputGroupButton } from '@/components/ui/input-group';
 import { Textarea as UITextarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { SettingsDialog } from '@/components/settings';
@@ -164,7 +162,6 @@ const DEPTH_SUBLABELS: Record<DeckDepthId, string> = {
 
 const log = createLogger('Home');
 
-const RECENT_OPEN_STORAGE_KEY = 'recentClassroomsOpen';
 const INTERACTIVE_MODE_STORAGE_KEY = 'interactiveModeEnabled';
 
 // PPTX import is still scaffolding: `useImportPptx` has no `onImported` consumer
@@ -248,24 +245,9 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
   // to name a model, whether or not the llm root does (the server's view;
   // while it cannot be read the server has the last word).
   const hasUsableProvider = courseGenerationUsable(useModelCapabilities());
-  const [recentOpen, setRecentOpen] = useState(true);
-  const persistRecentOpen = (next: boolean) => {
-    setRecentOpen(next);
-    try {
-      localStorage.setItem(RECENT_OPEN_STORAGE_KEY, String(next));
-    } catch {
-      /* ignore */
-    }
-  };
 
   // Hydrate client-only state after mount (avoids SSR mismatch)
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(RECENT_OPEN_STORAGE_KEY);
-      if (saved !== null) setRecentOpen(saved !== 'false');
-    } catch {
-      /* localStorage unavailable */
-    }
     try {
       const savedInteractiveMode = localStorage.getItem(INTERACTIVE_MODE_STORAGE_KEY);
       if (savedInteractiveMode === 'true') {
@@ -289,7 +271,6 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
   // document and media.
   const { thumbnails, requestThumbnail, retainThumbnails } = useCourseThumbnails();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Course folders — device-local grouping. `currentFolderId === undefined`
@@ -308,11 +289,10 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
   // into it (entered via the move-menu's "new folder" entry).
   const [createAndMoveTarget, setCreateAndMoveTarget] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchButtonRef = useRef<HTMLButtonElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Close dropdowns when clicking outside
+  // Close dropdowns when clicking outside or pressing Escape
   useEffect(() => {
     if (!themeOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
@@ -320,8 +300,15 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
         setThemeOpen(false);
       }
     };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setThemeOpen(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, [themeOpen]);
 
   const loadClassrooms = async () => {
@@ -756,11 +743,502 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
     />
   );
 
+  const registerCount = currentFolder ? currentFolderClassrooms.length : classrooms.length;
+
+  const utilityToolbar = (
+    <div
+      ref={toolbarRef}
+      className={cn(
+        'flex items-center gap-1 border border-border',
+        mobile
+          ? 'home-top-tools fixed top-4 right-4 z-50 bg-card/85 backdrop-blur-md px-2 py-1.5 rounded-full shadow-xs'
+          : 'rounded-sm bg-background/80 px-1.5 py-1',
+      )}
+    >
+      {/* Language Selector */}
+      <LanguageSwitcher onOpen={() => setThemeOpen(false)} />
+
+      <div className="w-[1px] h-4 bg-border" />
+
+      {/* Theme Selector */}
+      <div className="relative">
+        <button
+          type="button"
+          aria-label={t('settings.theme')}
+          aria-expanded={themeOpen}
+          aria-haspopup="true"
+          onClick={() => {
+            setThemeOpen(!themeOpen);
+          }}
+          className="p-2 rounded-full text-muted-foreground hover:bg-accent hover:text-foreground transition-all cursor-pointer"
+        >
+          {theme === 'light' && <Sun className="w-4 h-4" />}
+          {theme === 'dark' && <Moon className="w-4 h-4" />}
+          {theme === 'system' && <Monitor className="w-4 h-4" />}
+        </button>
+        {themeOpen && (
+          <div
+            role="menu"
+            aria-label={t('settings.theme')}
+            className="absolute top-full mt-2 right-0 bg-popover text-popover-foreground border border-border rounded-md shadow-lg overflow-hidden z-50 min-w-[140px]"
+          >
+            <button
+              type="button"
+              aria-pressed={theme === 'light'}
+              onClick={() => {
+                setTheme('light');
+                setThemeOpen(false);
+              }}
+              className={cn(
+                'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer',
+                theme === 'light' &&
+                  'bg-[#123e33]/12 text-[#123e33] dark:bg-[#eab308]/18 dark:text-[#facc15] font-medium',
+              )}
+            >
+              <Sun className="w-4 h-4" />
+              {t('settings.themeOptions.light')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={theme === 'dark'}
+              onClick={() => {
+                setTheme('dark');
+                setThemeOpen(false);
+              }}
+              className={cn(
+                'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer',
+                theme === 'dark' &&
+                  'bg-[#123e33]/12 text-[#123e33] dark:bg-[#eab308]/18 dark:text-[#facc15] font-medium',
+              )}
+            >
+              <Moon className="w-4 h-4" />
+              {t('settings.themeOptions.dark')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={theme === 'system'}
+              onClick={() => {
+                setTheme('system');
+                setThemeOpen(false);
+              }}
+              className={cn(
+                'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer',
+                theme === 'system' &&
+                  'bg-[#123e33]/12 text-[#123e33] dark:bg-[#eab308]/18 dark:text-[#facc15] font-medium',
+              )}
+            >
+              <Monitor className="w-4 h-4" />
+              {t('settings.themeOptions.system')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="w-[1px] h-4 bg-border" />
+
+      {/* Settings Button */}
+      <div className="home-desktop-settings relative">
+        <button
+          type="button"
+          aria-label={t('settings.title')}
+          onClick={() => setSettingsOpen(true)}
+          className="p-2 rounded-full text-muted-foreground hover:bg-accent hover:text-foreground transition-all group cursor-pointer"
+        >
+          <Settings className="w-4 h-4 group-hover:rotate-90 transition-transform duration-500" />
+        </button>
+      </div>
+    </div>
+  );
+
+  const registerLibrary = (
+    <HomeLibrary
+      mobile={mobile}
+      open={historyOpen}
+      onOpenChange={setHistoryOpen}
+      title={t('classroom.recentClassrooms')}
+      headerAction={
+        !currentFolderId && !isSearching ? (
+          <button
+            type="button"
+            ref={newFolderButtonRef}
+            data-testid="home-new-folder"
+            aria-label={t('classroom.newFolderTitle')}
+            title={t('classroom.newFolderTitle')}
+            onClick={() => setNewFolderOpen(true)}
+          >
+            <FolderPlus size={20} />
+          </button>
+        ) : undefined
+      }
+    >
+      {mobile ? (
+        <>
+          <div className="home-mobile-library-search">
+            {currentFolderId && (
+              <button
+                type="button"
+                className="home-folder-back"
+                onClick={() => setCurrentFolderId(undefined)}
+              >
+                <ChevronRight className="rotate-180 size-4" />
+                {t('classroom.recentClassrooms')}
+              </button>
+            )}
+            {currentFolder && <p className="mb-3 text-sm font-medium">{currentFolder.name}</p>}
+            <div className="relative">
+              <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
+              <input
+                data-testid="home-mobile-search"
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={t('classroom.searchPlaceholder')}
+                aria-label={t('classroom.searchAriaLabel')}
+                className="w-full h-10 rounded-xl border border-border bg-background pl-9 pr-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              />
+            </div>
+          </div>
+
+          <div className="home-library-actions flex items-center justify-end gap-2 pb-2">
+            <button
+              data-testid="home-course-import"
+              onClick={triggerImport}
+              disabled={importing}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground"
+            >
+              <Upload className="size-3.5" />
+              <span>{t('import.classroom')}</span>
+            </button>
+            {PPTX_IMPORT_ENABLED && (
+              <button
+                onClick={triggerPptxFileSelect}
+                disabled={pptxImporting}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground"
+              >
+                <Presentation className="size-3.5" />
+                <span>{t('import.pptx')}</span>
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-col rounded-md border border-border bg-card shadow-xs">
+          {/* Desktop Ruled Register header */}
+          <div className="px-4 py-3.5 border-b border-border flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                COURSE REGISTER
+              </p>
+              <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                {currentFolder ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentFolderId(undefined)}
+                      className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
+                    >
+                      {t('classroom.recentClassrooms')}
+                    </button>
+                    <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
+                    <h2 className="text-base font-bold text-foreground truncate">
+                      {currentFolder.name}
+                    </h2>
+                  </>
+                ) : (
+                  <h2
+                    style={{
+                      fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)",
+                    }}
+                    className="text-lg font-bold text-foreground truncate"
+                  >
+                    {t('classroom.recentClassrooms')}
+                  </h2>
+                )}
+              </div>
+            </div>
+
+            {hydrated ? (
+              <span
+                className="font-mono text-2xl font-bold tabular-nums leading-none text-foreground shrink-0"
+                aria-label={`${registerCount} classrooms`}
+              >
+                {String(registerCount).padStart(2, '0')}
+              </span>
+            ) : (
+              <span aria-hidden className="h-7 w-9 rounded-sm bg-muted animate-pulse shrink-0" />
+            )}
+          </div>
+
+          {/* Search & register action bar — always open and labeled */}
+          <div className="home-library-actions px-4 py-2.5 border-b border-border/80 bg-muted/25 flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[160px]">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+              <input
+                ref={searchInputRef}
+                data-testid="home-register-search"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && searchQuery) {
+                    e.preventDefault();
+                    setSearchQuery('');
+                  }
+                }}
+                placeholder={t('classroom.searchPlaceholder')}
+                aria-label={t('classroom.searchAriaLabel')}
+                className="h-8 w-full rounded-sm border border-border bg-background pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary/30"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label={t('classroom.clearSearch')}
+                  onClick={() => {
+                    setSearchQuery('');
+                    searchInputRef.current?.focus();
+                  }}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <X className="size-3" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              data-testid="home-course-import"
+              onClick={triggerImport}
+              disabled={importing}
+              className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+            >
+              <Upload className="size-3.5" />
+              <span>{t('import.classroom')}</span>
+            </button>
+
+            {PPTX_IMPORT_ENABLED && (
+              <button
+                type="button"
+                onClick={triggerPptxFileSelect}
+                disabled={pptxImporting}
+                className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+              >
+                <Presentation className="size-3.5" />
+                <span>{t('import.pptx')}</span>
+              </button>
+            )}
+
+            {!currentFolderId && !isSearching && (
+              <button
+                type="button"
+                onClick={() => setNewFolderOpen(true)}
+                aria-label={t('classroom.newFolderTitle')}
+                title={t('classroom.newFolderTitle')}
+                className="inline-flex h-8 items-center gap-1.5 rounded-sm border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
+              >
+                <FolderPlus className="size-3.5" />
+                <span>{t('classroom.newFolderTitle')}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className={cn('w-full', !mobile && 'rounded-b-md border-x border-b border-border bg-card p-4 shadow-xs')}>
+        {!hydrated ? (
+          <LibrarySkeleton />
+        ) : folders.length === 0 && classrooms.length === 0 && pendingRuns.length === 0 ? (
+          <div className="pt-8 pb-4 text-center text-[13px] text-muted-foreground/80">
+            {mobile ? (
+              <div className="home-empty-library">
+                <Presentation size={36} strokeWidth={1.4} />
+                <p>{t('home.emptyLibraryTitle')}</p>
+                <span>{t('home.emptyLibraryBody')}</span>
+              </div>
+            ) : (
+              t('classroom.emptyLibraryHint')
+            )}
+          </div>
+        ) : !isSearching && currentFolderId && currentFolderClassrooms.length === 0 ? (
+          <div className="py-8 text-center">
+            <p className="text-[14px] text-muted-foreground">{t('classroom.emptyFolderHint')}</p>
+          </div>
+        ) : isSearching && filteredClassrooms.length === 0 ? (
+          <div className="py-8 text-center text-[13px] text-muted-foreground">
+            {t('classroom.searchEmpty')}
+          </div>
+        ) : (
+          <div>
+            {isSearching && (
+              <div className="mb-4 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentFolderId(undefined);
+                    setSearchQuery('');
+                  }}
+                  className="hover:text-foreground transition-colors cursor-pointer"
+                >
+                  {t('classroom.recentClassrooms')}
+                </button>
+                <ChevronRight className="size-3.5" />
+                <span className="text-foreground font-medium">{t('classroom.searchResults')}</span>
+                <span className="ml-1.5 text-[12px] text-muted-foreground tabular-nums">
+                  ({filteredClassrooms.length})
+                </span>
+              </div>
+            )}
+
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={
+                  isSearching
+                    ? 'search'
+                    : currentFolderId
+                      ? `folder-${currentFolderId}`
+                      : 'root'
+                }
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="home-library-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3.5"
+              >
+                {!isSearching &&
+                  currentFolderId === undefined &&
+                  folders.map((folder, i) => (
+                    <motion.div
+                      key={folder.id}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.03, duration: 0.28, ease: 'easeOut' }}
+                    >
+                      <FolderCard
+                        mobile={mobile}
+                        folder={folder}
+                        courseCount={courseCountByFolder.get(folder.id) ?? 0}
+                        covers={folderCovers.get(folder.id)?.covers ?? []}
+                        coverCandidates={folderCovers.get(folder.id)?.candidates ?? []}
+                        requestThumbnail={requestThumbnail}
+                        onOpen={() => setCurrentFolderId(folder.id)}
+                        onRename={handleRenameFolder(folder)}
+                        onDelete={(mode) => confirmDeleteFolder(folder, mode)}
+                        onDropCourse={(stageId) => handleMoveCourse(stageId, folder.id)}
+                      />
+                    </motion.div>
+                  ))}
+
+                {showPendingRuns &&
+                  pendingRuns.map((run) => (
+                    <motion.div
+                      key={run.id}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.28, ease: 'easeOut' }}
+                    >
+                      <ClassroomCard
+                        mobile={mobile}
+                        classroom={pendingRunListItem(run)}
+                        formatDate={formatDate}
+                        runStatus={courseRunStatus(run)}
+                        pendingCourse
+                        onDelete={handleDelete}
+                        onRename={handleRename}
+                        confirmingDelete={pendingDeleteId === run.id}
+                        onConfirmDelete={() => confirmDelete(run.id)}
+                        onCancelDelete={() => setPendingDeleteId(null)}
+                        onClick={() => {
+                          setHistoryOpen(false);
+                          router.push(courseRunHref(run));
+                        }}
+                      />
+                    </motion.div>
+                  ))}
+
+                {visibleClassrooms.map((classroom, i) => (
+                  <motion.div
+                    key={classroom.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.03, duration: 0.28, ease: 'easeOut' }}
+                  >
+                    <ClassroomCard
+                      mobile={mobile}
+                      entryIndex={i + 1}
+                      classroom={classroom}
+                      cover={thumbnails[classroom.id]}
+                      requestThumbnail={requestThumbnail}
+                      formatDate={formatDate}
+                      runStatus={(() => {
+                        const run = runByStageId.get(classroom.id);
+                        return run ? courseRunStatus(run) : null;
+                      })()}
+                      onDelete={handleDelete}
+                      onRename={handleRename}
+                      confirmingDelete={pendingDeleteId === classroom.id}
+                      onConfirmDelete={() => confirmDelete(classroom.id)}
+                      onCancelDelete={() => setPendingDeleteId(null)}
+                      onClick={() => {
+                        setHistoryOpen(false);
+                        const run = runByStageId.get(classroom.id);
+                        router.push(run ? courseRunHref(run) : `/classroom/${classroom.id}`);
+                      }}
+                      overlay={
+                        <>
+                          <MoveToFolderMenu
+                            variant={mobile ? 'items' : 'icon'}
+                            folders={folders}
+                            currentFolderId={classroom.folderId}
+                            onMove={(folderId) => handleMoveCourse(classroom.id, folderId)}
+                            onCreateAndMove={handleCreateAndMove(classroom.id)}
+                          />
+                          {!mobile && isSearching && classroom.folderId && (
+                            <span className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-sm border border-white/15 bg-[#10211b]/90 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#2dd4bf] backdrop-blur-sm pointer-events-none">
+                              <Folder className="size-2.5" />
+                              {folderNameById.get(classroom.folderId) ?? ''}
+                            </span>
+                          )}
+                        </>
+                      }
+                    />
+                  </motion.div>
+                ))}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        )}
+      </div>
+      {/* Keep the portalled folder dialog inside the library's React tree.
+          Touch dismissal must not also reach the drawer underneath it. */}
+      <NewFolderDialog
+        open={newFolderOpen}
+        onOpenChange={(open) => {
+          setNewFolderOpen(open);
+          if (!open) setCreateAndMoveTarget(null);
+        }}
+        folders={folders}
+        onCreate={handleCreateFolder}
+        onCloseAutoFocus={(event) => {
+          if (!mobile || !historyOpen) return;
+          event.preventDefault();
+          requestAnimationFrame(() => {
+            const target =
+              newFolderButtonRef.current ??
+              document.querySelector<HTMLInputElement>('[data-testid="home-mobile-search"]');
+            target?.focus();
+          });
+        }}
+      />
+    </HomeLibrary>
+  );
+
   return (
     <div
       data-testid="home-page"
       data-mobile={mobile}
-      className="home-page relative min-h-[100dvh] w-full bg-background text-foreground flex flex-col items-center p-4 pt-16 md:p-8 md:pt-16 overflow-x-hidden"
+      className={cn(
+        'home-page relative min-h-[100dvh] w-full bg-background text-foreground flex flex-col overflow-x-hidden',
+        mobile ? 'items-center p-4 pt-16' : 'items-stretch',
+      )}
     >
       <input
         ref={fileInputRef}
@@ -790,100 +1268,7 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
           <Menu size={22} />
         </button>
       )}
-      {/* Shared language, theme and desktop settings controls. */}
-      <div
-        ref={toolbarRef}
-        className="home-top-tools fixed top-4 right-4 z-50 flex items-center gap-1 bg-card/85 backdrop-blur-md px-2 py-1.5 rounded-full border border-border shadow-xs"
-      >
-        {/* Language Selector */}
-        <LanguageSwitcher onOpen={() => setThemeOpen(false)} />
-
-        <div className="w-[1px] h-4 bg-gray-200 dark:bg-gray-700" />
-
-        {/* Theme Selector */}
-        <div className="relative">
-          <button
-            type="button"
-            aria-label={t('settings.theme')}
-            aria-expanded={themeOpen}
-            aria-haspopup="true"
-            onClick={() => {
-              setThemeOpen(!themeOpen);
-            }}
-            className="p-2 rounded-full text-muted-foreground hover:bg-accent hover:text-foreground transition-all cursor-pointer"
-          >
-            {theme === 'light' && <Sun className="w-4 h-4" />}
-            {theme === 'dark' && <Moon className="w-4 h-4" />}
-            {theme === 'system' && <Monitor className="w-4 h-4" />}
-          </button>
-          {themeOpen && (
-            <div className="absolute top-full mt-2 right-0 bg-popover text-popover-foreground border border-border rounded-lg shadow-lg overflow-hidden z-50 min-w-[140px]">
-              <button
-                type="button"
-                aria-pressed={theme === 'light'}
-                onClick={() => {
-                  setTheme('light');
-                  setThemeOpen(false);
-                }}
-                className={cn(
-                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer',
-                  theme === 'light' &&
-                    'bg-primary/12 text-primary dark:bg-violet-500/20 dark:text-violet-200 font-medium',
-                )}
-              >
-                <Sun className="w-4 h-4" />
-                {t('settings.themeOptions.light')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={theme === 'dark'}
-                onClick={() => {
-                  setTheme('dark');
-                  setThemeOpen(false);
-                }}
-                className={cn(
-                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer',
-                  theme === 'dark' &&
-                    'bg-primary/12 text-primary dark:bg-violet-500/20 dark:text-violet-200 font-medium',
-                )}
-              >
-                <Moon className="w-4 h-4" />
-                {t('settings.themeOptions.dark')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={theme === 'system'}
-                onClick={() => {
-                  setTheme('system');
-                  setThemeOpen(false);
-                }}
-                className={cn(
-                  'w-full px-4 py-2 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2 cursor-pointer',
-                  theme === 'system' &&
-                    'bg-primary/12 text-primary dark:bg-violet-500/20 dark:text-violet-200 font-medium',
-                )}
-              >
-                <Monitor className="w-4 h-4" />
-                {t('settings.themeOptions.system')}
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="w-[1px] h-4 bg-border" />
-
-        {/* Settings Button */}
-        <div className="home-desktop-settings relative">
-          <button
-            type="button"
-            aria-label={t('settings.title')}
-            onClick={() => setSettingsOpen(true)}
-            className="p-2 rounded-full text-muted-foreground hover:bg-accent hover:text-foreground transition-all group cursor-pointer"
-          >
-            <Settings className="w-4 h-4 group-hover:rotate-90 transition-transform duration-500" />
-          </button>
-        </div>
-      </div>
+      {mobile && utilityToolbar}
       <SettingsDialog
         open={settingsOpen}
         onOpenChange={(open) => {
@@ -893,10 +1278,10 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
         initialSection={settingsSection}
       />
 
-      {/* ═══ Background Decor: quiet architectural coordinate grid ═══ */}
+      {/* ═══ Background Decor: faint chalk/architectural coordinate grid ═══ */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div
-          className="absolute inset-0 opacity-[0.028] dark:opacity-[0.04]"
+          className="absolute inset-0 opacity-[0.02] dark:opacity-[0.03]"
           style={{
             backgroundImage:
               'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
@@ -905,15 +1290,41 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
         />
       </div>
 
-      {/* ═══ Hero section: Optical Lecture Desk masthead + structured composer ═══ */}
-      <div
-        className={cn(
-          'home-hero relative z-20 w-full max-w-[880px] flex flex-col items-center mt-[6vh]',
-          heroEnter('fade-in slide-in-from-bottom-5 duration-600'),
-        )}
-      >
-        {mobile ? (
-          <>
+      {/* ═══ Desktop Lecture Desk Header Bar ═══ */}
+      {!mobile && (
+        <header className="relative z-30 w-full border-b border-border/80 bg-card/85 backdrop-blur-md">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+            <div data-testid="home-brand-lockup" className="home-brand relative shrink-0">
+              <KalaiScopeLockup size="md" showTamilBadge heading />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div
+                data-testid="home-faculty-badge"
+                className="inline-flex items-center gap-2 rounded-sm border border-border bg-background/85 px-3 py-1 text-xs font-medium text-foreground"
+              >
+                <img
+                  src="/avatars/teacher.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="size-6 rounded-sm object-cover ring-1 ring-border shrink-0"
+                />
+                <span>Mr.Rajkumar KK · ECE · SNS Institutions</span>
+              </div>
+              {utilityToolbar}
+            </div>
+          </div>
+        </header>
+      )}
+
+      {mobile ? (
+        <>
+          <div
+            className={cn(
+              'home-hero relative z-20 w-full max-w-[880px] flex flex-col items-center mt-[6vh]',
+              heroEnter('fade-in slide-in-from-bottom-5 duration-600'),
+            )}
+          >
             <div
               data-testid="home-brand-lockup"
               className={cn(
@@ -932,213 +1343,310 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
             >
               {t('home.mobileSubtitle')}
             </p>
-          </>
-        ) : (
-          <div className="w-full flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-            <div
-              data-testid="home-brand-lockup"
-              className={cn(
-                'home-brand relative',
-                heroEnter('fade-in zoom-in-95 duration-500 delay-100'),
-              )}
-            >
-              <KalaiScopeLockup size="lg" showTamilBadge heading />
-            </div>
-            <div
-              data-testid="home-faculty-badge"
-              className={cn(
-                'inline-flex items-center gap-2.5 self-start md:self-auto rounded-full border border-border bg-card px-3.5 py-1.5 text-xs md:text-[13px] font-semibold text-foreground shadow-2xs',
-                heroEnter('fade-in duration-300 delay-200'),
-              )}
-            >
-              <img
-                src="/avatars/teacher.png"
-                alt=""
-                aria-hidden="true"
-                className="size-7 rounded-full object-cover ring-1 ring-primary/25 shrink-0"
-              />
-              <span>Mr.Rajkumar KK · SNS ECE</span>
-            </div>
-          </div>
-        )}
 
-        {/* ── Unified input area ── */}
-        <div
-          className={cn(
-            'home-input-wrap w-full',
-            heroEnter('fade-in zoom-in-97 duration-300 delay-350'),
-          )}
-        >
-          <div className="home-composer w-full rounded-2xl border border-border bg-card shadow-md transition-all">
-            {/* ── Optical Lecture Studio masthead inside composer ── */}
-            {!mobile && (
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-1">
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-primary dark:text-violet-300">
-                    Create Your Interactive Lecture
-                  </span>
-                  <span className="inline-flex items-center rounded-full border border-teal-700/30 bg-teal-50/80 dark:border-teal-400/30 dark:bg-teal-950/45 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-teal-800 dark:text-teal-300">
-                    SVG Diagrams + Live Chalkboard
-                  </span>
+            <div
+              className={cn(
+                'home-input-wrap w-full',
+                heroEnter('fade-in zoom-in-97 duration-300 delay-350'),
+              )}
+            >
+              <div className="home-composer w-full rounded-2xl border border-border bg-card shadow-md transition-all">
+                <div>
+                  <textarea
+                    ref={textareaRef}
+                    data-testid="home-requirement"
+                    aria-label={t('home.mobilePlaceholder')}
+                    placeholder={t('home.mobilePlaceholder')}
+                    className="w-full resize-none border-0 bg-transparent px-4 pt-3 pb-2 text-[14px] leading-relaxed text-foreground placeholder:text-muted-foreground/85 focus:outline-none min-h-[48px] max-h-[144px]"
+                    value={form.requirement}
+                    onChange={(e) => updateForm('requirement', e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    rows={2}
+                  />
                 </div>
-                <div className="px-5 pb-3.5">
-                  <h2
-                    style={{ fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)" }}
-                    className="text-xl md:text-[26px] font-bold tracking-tight text-foreground leading-snug"
+
+                <div className="home-composer-controls px-4 pb-4 pt-2.5 border-t border-border/60 flex flex-wrap items-center justify-between gap-2">
+                  {courseMaterials.materials.length > 0 && (
+                    <button
+                      type="button"
+                      className="home-material-status"
+                      onClick={openMobileMaterials}
+                      aria-label={t('toolbar.courseMaterialsSelected', {
+                        n: courseMaterials.materials.length,
+                      })}
+                    >
+                      {courseMaterials.materials.some((item) => item.status === 'failed') ? (
+                        <AlertCircle size={14} className="text-destructive" />
+                      ) : courseMaterials.allReady ? (
+                        <Paperclip size={14} />
+                      ) : (
+                        <Loader2 size={14} className="animate-spin" />
+                      )}
+                      <span>
+                        {t('toolbar.courseMaterialsSelected', {
+                          n: courseMaterials.materials.length,
+                        })}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="home-options-open"
+                    data-testid="home-options-open"
+                    aria-label={t('home.courseOptions')}
+                    onClick={openMobileOptions}
                   >
-                    One prompt. Live classroom &amp; chalkboard.
-                  </h2>
-                  <p className="text-xs md:text-[13px] text-muted-foreground mt-0.5">
-                    {t('home.slogan')}
-                  </p>
+                    <Plus size={22} />
+                  </button>
+                  <div className="flex items-center gap-2 ml-auto shrink-0">
+                    <SpeechButton
+                      className="home-speech"
+                      size="md"
+                      hiddenWhenIdle={!!form.requirement.trim() || preparingGenerate}
+                      onTranscription={(text) => {
+                        setForm((prev) => {
+                          const next = prev.requirement + (prev.requirement ? ' ' : '') + text;
+                          return { ...prev, requirement: next };
+                        });
+                      }}
+                    />
+
+                    <button
+                      data-testid="home-generate"
+                      aria-label={t('toolbar.enterClassroom')}
+                      hidden={!form.requirement.trim() && !preparingGenerate}
+                      onClick={handleGenerate}
+                      disabled={!canGenerate || preparingGenerate}
+                      className={cn(
+                        'home-send shrink-0 h-9 rounded-xl flex items-center justify-center gap-1.5 transition-all px-4',
+                        canGenerate && !preparingGenerate
+                          ? 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm cursor-pointer'
+                          : 'bg-muted text-muted-foreground/40 cursor-not-allowed',
+                      )}
+                    >
+                      <span className="text-xs font-semibold">
+                        {preparingGenerate ? t('stage.generating') : t('toolbar.enterClassroom')}
+                      </span>
+                      {preparingGenerate ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <ArrowUp className="size-3.5" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
+            </div>
+
+            {showVocationalTestUi && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="mt-2 flex w-full justify-start px-1"
+              >
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={form.vocationalTestMode}
+                      onClick={() => updateForm('vocationalTestMode', !form.vocationalTestMode)}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-2 rounded-full border px-2.5 text-[11px] font-medium transition-colors',
+                        form.vocationalTestMode
+                          ? 'border-cyan-400/70 bg-cyan-50 text-cyan-700 shadow-[0_0_10px_rgba(6,182,212,0.16)] dark:bg-cyan-950/40 dark:text-cyan-300'
+                          : 'border-border/70 bg-background/70 text-muted-foreground hover:border-cyan-300/60 hover:text-cyan-700 dark:hover:text-cyan-300',
+                      )}
+                    >
+                      <span className="rounded-full bg-cyan-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-normal text-cyan-700 dark:bg-cyan-900/45 dark:text-cyan-300">
+                        测试功能
+                      </span>
+                      <Sparkles className="size-3.5" />
+                      <span>职教任务</span>
+                      <span
+                        className={cn(
+                          'relative h-3.5 w-6 rounded-full transition-colors',
+                          form.vocationalTestMode ? 'bg-cyan-500' : 'bg-muted-foreground/25',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'absolute left-0.5 top-0.5 size-2.5 rounded-full bg-white transition-transform',
+                            form.vocationalTestMode ? 'translate-x-2.5' : 'translate-x-0',
+                          )}
+                        />
+                      </span>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs">
+                    从当前输入框提交职教实操训练测试
+                  </TooltipContent>
+                </Tooltip>
+              </motion.div>
             )}
 
-            {/* ── Greeting + Profile + Agents ── */}
-            {!mobile && (
-              <div className="home-profile relative z-20 flex flex-wrap items-start justify-between gap-2 border-y border-border/60 bg-muted/25 pb-2">
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="home-error mt-3 w-full p-3 bg-destructive/10 border border-destructive/20 rounded-lg"
+                >
+                  <p className="text-sm text-destructive">{error}</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+          {registerLibrary}
+        </>
+      ) : (
+        <main
+          className={cn(
+            'relative z-20 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-start gap-6 px-4 pt-6 pb-8 sm:px-6 lg:grid-cols-12 lg:px-8',
+            heroEnter('fade-in duration-500'),
+          )}
+        >
+          {/* Left Wall: Matte ceramic green-oxide lecture chalkboard */}
+          <div className="lg:col-span-7 flex flex-col gap-3 min-w-0">
+            <section
+              data-testid="home-chalkboard-wall"
+              aria-label="Lecture Chalkboard"
+              className="ks-chalkboard relative w-full rounded-md border shadow-[0_18px_40px_-20px_rgba(16,30,25,0.55)]"
+            >
+              {/* Top board rail */}
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 pt-4 pb-3 border-b border-white/12">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#eab308]">
+                  ECE · Signal Lab &amp; Lecture Wall
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-sm border border-[#2dd4bf]/45 bg-[#0c261f] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#2dd4bf]">
+                  <span className="size-1.5 rounded-full bg-[#2dd4bf]" aria-hidden="true" />
+                  CRO · Live Whiteboard
+                </span>
+              </div>
+
+              {/* Statement */}
+              <div className="relative z-10 px-5 pt-4 pb-3">
+                <h2
+                  style={{
+                    fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)",
+                  }}
+                  className="text-2xl md:text-[30px] font-bold tracking-tight text-foreground leading-[1.14]"
+                >
+                  One prompt. Live classroom &amp; chalkboard.
+                </h2>
+                <p className="text-xs md:text-[13px] text-muted-foreground mt-1">
+                  {t('home.slogan')}
+                </p>
+              </div>
+
+              {/* Greeting + Active teaching roster */}
+              <div className="home-profile relative z-20 flex flex-wrap items-center justify-between gap-2 px-2 sm:px-3 py-2 border-y border-white/12 bg-black/15">
                 <GreetingBar />
-                <div className="px-2 sm:pr-3 pt-2 sm:pt-3.5 shrink-0 ml-auto">
+                <div className="px-2 sm:pr-2 shrink-0 ml-auto">
                   <AgentBar />
                 </div>
               </div>
-            )}
 
-            {/* Textarea */}
-            <div
-              className={cn(
-                !mobile &&
-                  'mx-4 mt-3.5 rounded-xl border-2 border-primary/40 bg-background/75 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all',
-              )}
-            >
-              <textarea
-                ref={textareaRef}
-                data-testid="home-requirement"
-                aria-label={t('home.mobilePlaceholder')}
-                placeholder={t(
-                  mobile ? 'home.mobilePlaceholder' : 'upload.requirementPlaceholder',
-                )}
-                className={cn(
-                  'w-full resize-none border-0 bg-transparent px-4 pt-3 pb-2 text-[14px] leading-relaxed text-foreground placeholder:text-muted-foreground/85 focus:outline-none',
-                  mobile ? 'min-h-[48px] max-h-[144px]' : 'min-h-[120px] max-h-[300px]',
-                )}
-                value={form.requirement}
-                onChange={(e) => updateForm('requirement', e.target.value)}
-                onKeyDown={handleKeyDown}
-                rows={mobile ? 2 : 4}
-              />
-            </div>
-
-            {/* Quick-start editorial lecture prompts when input is empty */}
-            {!mobile && !form.requirement.trim() && (
-              <div className="px-4 pt-2.5 pb-1 flex flex-wrap items-center gap-1.5">
-                {STARTER_TOPIC_CHIPS.map((chip) => (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    onClick={() => {
-                      updateForm('requirement', chip.prompt);
-                      textareaRef.current?.focus();
-                    }}
-                    className="rounded-md border border-border/80 bg-background/70 px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Slide deck depth preset bar (desktop horizontal grid; mobile selector lives inside Options dialog) */}
-            {!mobile && !form.vocationalTestMode && (
-              <div className="px-4 py-3 border-t border-border/60 mt-2">
-                <div className="flex flex-wrap items-baseline gap-2 mb-2">
-                  <span className="text-xs font-bold text-foreground">Slide deck depth</span>
-                  <span className="text-[11px] text-muted-foreground">
-                    Slides, diagrams &amp; speaker notes
-                  </span>
+              {/* Chalkboard prompt area */}
+              <div className="relative z-10 px-5 pt-4">
+                <div className="rounded-sm border border-white/15 border-b-2 border-b-[#eab308]/45 bg-[#0c1a15]/70 focus-within:border-[#eab308] focus-within:border-b-[#eab308] transition-colors">
+                  <textarea
+                    ref={textareaRef}
+                    data-testid="home-requirement"
+                    aria-label={t('home.mobilePlaceholder')}
+                    placeholder={t('upload.requirementPlaceholder')}
+                    className="w-full resize-none border-0 bg-transparent px-4 pt-3 pb-3 text-[15px] leading-relaxed text-foreground placeholder:text-muted-foreground/80 focus:outline-none min-h-[128px] max-h-[300px]"
+                    value={form.requirement}
+                    onChange={(e) => updateForm('requirement', e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    rows={4}
+                  />
                 </div>
-                <div
-                  data-testid="deck-depth-selector"
-                  role="group"
-                  aria-label="Slide deck depth"
-                  className="grid grid-cols-1 md:grid-cols-3 gap-2"
-                >
-                  {DECK_DEPTH_OPTIONS.map((preset) => {
-                    const active = form.deckDepth === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        aria-pressed={active}
-                        data-depth={preset.id}
-                        onClick={() => updateForm('deckDepth', preset.id)}
-                        className={cn(
-                          'flex items-center justify-between gap-2 min-w-0 rounded-xl border px-3.5 py-2.5 text-left transition-all cursor-pointer',
-                          active
-                            ? 'border-primary bg-primary text-primary-foreground shadow-xs'
-                            : 'border-border bg-background/80 text-foreground hover:border-primary/40 hover:bg-muted/50',
-                        )}
-                      >
-                        <span className="text-[13px] font-bold truncate">
-                          {preset.label} · {preset.shortRange}
-                        </span>
-                        <span
+              </div>
+
+              {/* Numbered starter problems on the slate */}
+              {!form.requirement.trim() && (
+                <div className="relative z-10 px-5 pt-3 pb-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {STARTER_TOPIC_CHIPS.map((chip, idx) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      data-testid={`home-starter-0${idx + 1}`}
+                      onClick={() => {
+                        updateForm('requirement', chip.prompt);
+                        textareaRef.current?.focus();
+                      }}
+                      className="flex items-baseline gap-2.5 rounded-sm border border-white/14 bg-[#0c1b16]/80 px-3 py-2 text-left text-[12px] font-medium text-foreground/90 hover:border-[#eab308]/65 hover:bg-[#132b23] transition-colors cursor-pointer"
+                    >
+                      <span className="font-mono text-[11px] font-bold tabular-nums text-[#eab308] shrink-0">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="leading-snug">{chip.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Ruled deck depth selector */}
+              {!form.vocationalTestMode && (
+                <div className="relative z-10 mt-3">
+                  <div className="px-5 pb-2 flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-foreground/90">
+                      Slide deck depth
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Slides, diagrams &amp; speaker notes
+                    </span>
+                  </div>
+                  <div
+                    data-testid="deck-depth-selector"
+                    role="group"
+                    aria-label="Slide deck depth"
+                    className="grid grid-cols-1 md:grid-cols-3 border-t border-b border-white/14 divide-y md:divide-y-0 md:divide-x divide-white/14"
+                  >
+                    {DECK_DEPTH_OPTIONS.map((preset) => {
+                      const active = form.deckDepth === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          aria-pressed={active}
+                          data-depth={preset.id}
+                          onClick={() => updateForm('deckDepth', preset.id)}
                           className={cn(
-                            'font-mono text-[11px] font-medium shrink-0',
-                            active ? 'text-primary-foreground/90' : 'text-muted-foreground',
+                            'flex items-center justify-between gap-2 min-w-0 px-4 py-2.5 text-left transition-colors cursor-pointer',
+                            active
+                              ? 'bg-[#eab308]/14 text-[#facc15] shadow-[inset_0_2px_0_0_#eab308]'
+                              : 'bg-transparent text-foreground/85 hover:bg-white/[0.04]',
                           )}
                         >
-                          {DEPTH_SUBLABELS[preset.id]}
-                        </span>
-                      </button>
-                    );
-                  })}
+                          <span className="text-[13px] font-bold truncate">
+                            {preset.label} · {preset.shortRange}
+                          </span>
+                          <span
+                            className={cn(
+                              'font-mono text-[11px] font-medium shrink-0',
+                              active ? 'text-[#eab308]' : 'text-muted-foreground',
+                            )}
+                          >
+                            {DEPTH_SUBLABELS[preset.id]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
-
-            {/* Toolbar row */}
-            <div className="home-composer-controls px-4 pb-4 pt-2.5 border-t border-border/60 flex flex-wrap items-center justify-between gap-2">
-              <div className="home-desktop-generation flex items-center gap-1 min-w-0">
-                {!mobile && generationToolbar}
-              </div>
-
-              {mobile && courseMaterials.materials.length > 0 && (
-                <button
-                  type="button"
-                  className="home-material-status"
-                  onClick={openMobileMaterials}
-                  aria-label={t('toolbar.courseMaterialsSelected', {
-                    n: courseMaterials.materials.length,
-                  })}
-                >
-                  {courseMaterials.materials.some((item) => item.status === 'failed') ? (
-                    <AlertCircle size={14} className="text-destructive" />
-                  ) : courseMaterials.allReady ? (
-                    <Paperclip size={14} />
-                  ) : (
-                    <Loader2 size={14} className="animate-spin" />
-                  )}
-                  <span>
-                    {t('toolbar.courseMaterialsSelected', { n: courseMaterials.materials.length })}
-                  </span>
-                </button>
               )}
-              {mobile && (
-                <button
-                  type="button"
-                  className="home-options-open"
-                  data-testid="home-options-open"
-                  aria-label={t('home.courseOptions')}
-                  onClick={openMobileOptions}
-                >
-                  <Plus size={22} />
-                </button>
-              )}
-              <div className="flex items-center gap-2 ml-auto shrink-0">
-                {/* Interactive mode toggle */}
-                {!mobile && (
+
+              {/* Chalk ledge controls */}
+              <div className="ks-chalk-ledge home-composer-controls relative z-10 px-5 py-3.5 rounded-b-md flex flex-wrap items-center justify-between gap-2">
+                <div className="home-desktop-generation flex items-center gap-1 min-w-0">
+                  {generationToolbar}
+                </div>
+
+                <div className="flex items-center gap-2 ml-auto shrink-0">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <InteractiveModeButton
@@ -1151,545 +1659,109 @@ export function ClassicHomePage({ maxDocumentBytes }: { maxDocumentBytes: number
                       {t('toolbar.interactiveModeHint')}
                     </TooltipContent>
                   </Tooltip>
-                )}
 
-                {/* Keep the recorder mounted when text replaces its idle control. */}
-                <SpeechButton
-                  className="home-speech"
-                  size="md"
-                  hiddenWhenIdle={mobile && (!!form.requirement.trim() || preparingGenerate)}
-                  onTranscription={(text) => {
-                    setForm((prev) => {
-                      const next = prev.requirement + (prev.requirement ? ' ' : '') + text;
-                      return { ...prev, requirement: next };
-                    });
-                  }}
-                />
+                  <SpeechButton
+                    className="home-speech"
+                    size="md"
+                    onTranscription={(text) => {
+                      setForm((prev) => {
+                        const next = prev.requirement + (prev.requirement ? ' ' : '') + text;
+                        return { ...prev, requirement: next };
+                      });
+                    }}
+                  />
 
-                {/* Send button */}
-                <button
-                  data-testid="home-generate"
-                  aria-label={t('toolbar.enterClassroom')}
-                  hidden={mobile && !form.requirement.trim() && !preparingGenerate}
-                  onClick={handleGenerate}
-                  disabled={!canGenerate || preparingGenerate}
-                  className={cn(
-                    'home-send shrink-0 h-9 rounded-xl flex items-center justify-center gap-1.5 transition-all px-4',
-                    canGenerate && !preparingGenerate
-                      ? 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm cursor-pointer'
-                      : 'bg-muted text-muted-foreground/40 cursor-not-allowed',
-                  )}
-                >
-                  <span className="text-xs md:text-[13px] font-semibold">
-                    {preparingGenerate ? t('stage.generating') : t('toolbar.enterClassroom')}
-                  </span>
-                  {preparingGenerate ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : (
-                    <ArrowUp className="size-3.5" />
-                  )}
-                </button>
+                  <button
+                    data-testid="home-generate"
+                    aria-label={t('toolbar.enterClassroom')}
+                    onClick={handleGenerate}
+                    disabled={!canGenerate || preparingGenerate}
+                    className={cn(
+                      'home-send shrink-0 h-9 rounded-sm flex items-center justify-center gap-1.5 transition-all px-4 font-semibold',
+                      canGenerate && !preparingGenerate
+                        ? 'bg-[#eab308] text-[#101915] hover:bg-[#facc15] shadow-sm cursor-pointer'
+                        : 'bg-white/10 text-muted-foreground/45 cursor-not-allowed',
+                    )}
+                  >
+                    <span className="text-xs md:text-[13px]">
+                      {preparingGenerate ? t('stage.generating') : t('toolbar.enterClassroom')}
+                    </span>
+                    {preparingGenerate ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <ArrowUp className="size-3.5" />
+                    )}
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
+            </section>
 
-        {showVocationalTestUi && (
-          <motion.div
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="mt-2 flex w-full justify-start px-1"
-          >
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={form.vocationalTestMode}
-                  onClick={() => updateForm('vocationalTestMode', !form.vocationalTestMode)}
-                  className={cn(
-                    'inline-flex h-7 items-center gap-2 rounded-full border px-2.5 text-[11px] font-medium transition-colors',
-                    form.vocationalTestMode
-                      ? 'border-cyan-400/70 bg-cyan-50 text-cyan-700 shadow-[0_0_10px_rgba(6,182,212,0.16)] dark:bg-cyan-950/40 dark:text-cyan-300'
-                      : 'border-border/70 bg-background/70 text-muted-foreground hover:border-cyan-300/60 hover:text-cyan-700 dark:hover:text-cyan-300',
-                  )}
-                >
-                  <span className="rounded-full bg-cyan-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-normal text-cyan-700 dark:bg-cyan-900/45 dark:text-cyan-300">
-                    测试功能
-                  </span>
-                  <Sparkles className="size-3.5" />
-                  <span>职教任务</span>
-                  <span
-                    className={cn(
-                      'relative h-3.5 w-6 rounded-full transition-colors',
-                      form.vocationalTestMode ? 'bg-cyan-500' : 'bg-muted-foreground/25',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'absolute left-0.5 top-0.5 size-2.5 rounded-full bg-white transition-transform',
-                        form.vocationalTestMode ? 'translate-x-2.5' : 'translate-x-0',
-                      )}
-                    />
-                  </span>
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" className="text-xs">
-                从当前输入框提交职教实操训练测试
-              </TooltipContent>
-            </Tooltip>
-          </motion.div>
-        )}
-
-        {/* ── Error ── */}
-        <AnimatePresence>
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="home-error mt-3 w-full p-3 bg-destructive/10 border border-destructive/20 rounded-lg"
-            >
-              <p className="text-sm text-destructive">{error}</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* ═══ Recent classrooms — collapsible ═══ */}
-      {/* The library action bar is always present: it carries the New-folder /
-          import / search actions, so a brand-new user with zero courses and
-          zero folders can still create the first folder or import. One stable
-          action surface across root, folder, and empty. Until the library and
-          folder reads resolve, the section shows a skeleton of its own layout
-          (server-rendered, so it is on screen before the page's scripts run). */}
-      <HomeLibrary
-        mobile={mobile}
-        open={historyOpen}
-        onOpenChange={setHistoryOpen}
-        title={t('classroom.recentClassrooms')}
-        headerAction={
-          !currentFolderId && !isSearching ? (
-            <button
-              type="button"
-              ref={newFolderButtonRef}
-              data-testid="home-new-folder"
-              aria-label={t('classroom.newFolderTitle')}
-              title={t('classroom.newFolderTitle')}
-              onClick={() => setNewFolderOpen(true)}
-            >
-              <FolderPlus size={20} />
-            </button>
-          ) : undefined
-        }
-      >
-        {mobile && (
-          <div className="home-mobile-library-search">
-            {currentFolderId && (
-              <button
-                type="button"
-                className="home-folder-back"
-                onClick={() => setCurrentFolderId(undefined)}
-              >
-                <ChevronRight className="rotate-180 size-4" />
-                {t('classroom.recentClassrooms')}
-              </button>
-            )}
-            {currentFolder && <p className="mb-3 text-sm font-medium">{currentFolder.name}</p>}
-            <div className="relative">
-              <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
-              <input
-                data-testid="home-mobile-search"
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder={t('classroom.searchPlaceholder')}
-                aria-label={t('classroom.searchAriaLabel')}
-                className="w-full h-10 rounded-xl border border-border bg-background pl-9 pr-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-              />
-            </div>
-          </div>
-        )}
-        {/* Trigger — divider-line with centered text. Fixed height keeps the
-              bar geometrically stable when the New-folder action or the folder
-              path appears/disappears (entering vs leaving a folder). */}
-        <div className="home-library-actions group w-full flex items-center gap-4 h-9">
-          <div className="flex-1 h-px bg-border/40 group-hover:bg-border/70 transition-colors" />
-          <div className="shrink-0 flex items-center gap-3 text-[13px] text-muted-foreground/60 select-none">
-            <button
-              onClick={() => {
-                if (currentFolderId) setCurrentFolderId(undefined);
-                else persistRecentOpen(!recentOpen);
-              }}
-              className="flex items-center gap-2 hover:text-foreground/70 transition-colors cursor-pointer"
-            >
-              <Clock className="size-3.5" />
-              {t('classroom.recentClassrooms')}
-              {currentFolder && (
-                <>
-                  <ChevronRight className="size-3 opacity-40" />
-                  <span className="text-foreground/80 truncate max-w-[160px]">
-                    {currentFolder.name}
-                  </span>
-                </>
-              )}
-              {hydrated ? (
-                <span className="text-[11px] tabular-nums opacity-60">
-                  {currentFolder ? currentFolderClassrooms.length : classrooms.length}
-                </span>
-              ) : (
-                <span
-                  aria-hidden
-                  className="h-3 w-4 rounded-sm bg-slate-200/70 dark:bg-slate-700/50 animate-pulse"
-                />
-              )}
+            {showVocationalTestUi && (
               <motion.div
-                animate={{ rotate: recentOpen ? 180 : 0 }}
-                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="flex w-full justify-start px-1"
               >
-                <ChevronDown className="size-3.5" />
-              </motion.div>
-            </button>
-
-            {/* Search toggle — icon that expands into an input in place */}
-            <AnimatePresence initial={false}>
-              {!searchOpen ? (
-                <motion.button
-                  key="search-icon"
-                  ref={searchButtonRef}
-                  type="button"
-                  aria-label={t('classroom.searchAriaLabel')}
-                  onClick={() => {
-                    setSearchOpen(true);
-                    if (!recentOpen) persistRecentOpen(true);
-                    requestAnimationFrame(() => searchInputRef.current?.focus());
-                  }}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.12, ease: 'easeOut' }}
-                  className="flex items-center justify-center size-6 rounded-full text-muted-foreground/50 hover:text-foreground/70 hover:bg-muted/50 transition-colors cursor-pointer"
-                >
-                  <Search className="size-3.5" />
-                </motion.button>
-              ) : (
-                <motion.div
-                  key="search-input"
-                  initial={{ opacity: 0, width: 0 }}
-                  animate={{ opacity: 1, width: 200 }}
-                  exit={{ opacity: 0, width: 0 }}
-                  transition={{ duration: 0.18, ease: [0.25, 0.1, 0.25, 1] }}
-                  className="overflow-hidden"
-                >
-                  <InputGroup
-                    className={cn(
-                      'h-7 text-[12px] rounded-full bg-muted/40 border-transparent shadow-none',
-                      'transition-colors',
-                      'hover:bg-muted/60',
-                      'has-[[data-slot=input-group-control]:focus-visible]:bg-muted/60',
-                      'has-[[data-slot=input-group-control]:focus-visible]:border-transparent',
-                      'has-[[data-slot=input-group-control]:focus-visible]:ring-0',
-                    )}
-                  >
-                    <InputGroupInput
-                      ref={searchInputRef}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape') {
-                          e.preventDefault();
-                          if (searchQuery) {
-                            setSearchQuery('');
-                          } else {
-                            setSearchOpen(false);
-                            requestAnimationFrame(() => searchButtonRef.current?.focus());
-                          }
-                        }
-                      }}
-                      onBlur={() => {
-                        if (!searchQuery) {
-                          setSearchOpen(false);
-                        }
-                      }}
-                      placeholder={t('classroom.searchPlaceholder')}
-                      aria-label={t('classroom.searchAriaLabel')}
-                      className="h-7 pl-3 placeholder:text-muted-foreground/50"
-                    />
-                    {searchQuery && (
-                      <InputGroupButton
-                        size="icon-xs"
-                        aria-label={t('classroom.clearSearch')}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setSearchQuery('');
-                          searchInputRef.current?.focus();
-                        }}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={form.vocationalTestMode}
+                      onClick={() => updateForm('vocationalTestMode', !form.vocationalTestMode)}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-2 rounded-full border px-2.5 text-[11px] font-medium transition-colors',
+                        form.vocationalTestMode
+                          ? 'border-cyan-400/70 bg-cyan-50 text-cyan-700 shadow-[0_0_10px_rgba(6,182,212,0.16)] dark:bg-cyan-950/40 dark:text-cyan-300'
+                          : 'border-border/70 bg-background/70 text-muted-foreground hover:border-cyan-300/60 hover:text-cyan-700 dark:hover:text-cyan-300',
+                      )}
+                    >
+                      <span className="rounded-full bg-cyan-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-normal text-cyan-700 dark:bg-cyan-900/45 dark:text-cyan-300">
+                        测试功能
+                      </span>
+                      <Sparkles className="size-3.5" />
+                      <span>职教任务</span>
+                      <span
+                        className={cn(
+                          'relative h-3.5 w-6 rounded-full transition-colors',
+                          form.vocationalTestMode ? 'bg-cyan-500' : 'bg-muted-foreground/25',
+                        )}
                       >
-                        <X />
-                      </InputGroupButton>
-                    )}
-                  </InputGroup>
+                        <span
+                          className={cn(
+                            'absolute left-0.5 top-0.5 size-2.5 rounded-full bg-white transition-transform',
+                            form.vocationalTestMode ? 'translate-x-2.5' : 'translate-x-0',
+                          )}
+                        />
+                      </span>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs">
+                    从当前输入框提交职教实操训练测试
+                  </TooltipContent>
+                </Tooltip>
+              </motion.div>
+            )}
+
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="home-error w-full p-3 bg-destructive/10 border border-destructive/20 rounded-md"
+                >
+                  <p className="text-sm text-destructive">{error}</p>
                 </motion.div>
               )}
             </AnimatePresence>
-
-            <button
-              data-testid="home-course-import"
-              onClick={triggerImport}
-              disabled={importing}
-              className="group/import grid grid-cols-[auto_0fr] hover:grid-cols-[auto_1fr] items-center gap-1 rounded-full px-1.5 py-0.5 text-[12px] text-muted-foreground/35 hover:text-muted-foreground/70 hover:bg-muted/50 transition-all duration-200 cursor-pointer"
-            >
-              <Upload className="size-3" />
-              <span className="overflow-hidden opacity-0 group-hover/import:opacity-100 transition-opacity duration-200 whitespace-nowrap">
-                {t('import.classroom')}
-              </span>
-            </button>
-            {PPTX_IMPORT_ENABLED && (
-              <button
-                onClick={triggerPptxFileSelect}
-                disabled={pptxImporting}
-                className="group/import-pptx grid grid-cols-[auto_0fr] hover:grid-cols-[auto_1fr] items-center gap-1 rounded-full px-1.5 py-0.5 text-[12px] text-muted-foreground/35 hover:text-muted-foreground/70 hover:bg-muted/50 transition-all duration-200 cursor-pointer"
-              >
-                <Presentation className="size-3" />
-                <span className="overflow-hidden opacity-0 group-hover/import-pptx:opacity-100 transition-opacity duration-200 whitespace-nowrap">
-                  {t('import.pptx')}
-                </span>
-              </button>
-            )}
-            {/* New folder — round icon button, matches the import/upload affordances. */}
-            {!currentFolderId && !isSearching && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (!recentOpen) persistRecentOpen(true);
-                  setNewFolderOpen(true);
-                }}
-                aria-label={t('classroom.newFolderTitle')}
-                title={t('classroom.newFolderTitle')}
-                className="inline-flex items-center justify-center size-7 rounded-full bg-muted/40 text-muted-foreground ring-1 ring-border/50 hover:bg-muted hover:text-foreground hover:ring-border transition-[background-color,color,box-shadow] cursor-pointer"
-              >
-                <FolderPlus className="size-3.5" />
-              </button>
-            )}
           </div>
-          <div className="flex-1 h-px bg-border/40 group-hover:bg-border/70 transition-colors" />
-        </div>
 
-        {/* Expandable content. Present from the first render, so it does not
-              play its expand animation then: the server-rendered skeleton must
-              be visible without the page's scripts. */}
-        <AnimatePresence initial={false}>
-          {(mobile || recentOpen) && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
-              className="w-full overflow-hidden"
-            >
-              {!hydrated ? (
-                <LibrarySkeleton />
-              ) : folders.length === 0 && classrooms.length === 0 && pendingRuns.length === 0 ? (
-                <div className="pt-8 pb-2 text-center text-[13px] text-muted-foreground/60">
-                  {mobile ? (
-                    <div className="home-empty-library">
-                      <Presentation size={36} strokeWidth={1.4} />
-                      <p>{t('home.emptyLibraryTitle')}</p>
-                      <span>{t('home.emptyLibraryBody')}</span>
-                    </div>
-                  ) : (
-                    t('classroom.emptyLibraryHint')
-                  )}
-                </div>
-              ) : !isSearching && currentFolderId && currentFolderClassrooms.length === 0 ? (
-                // Empty folder: hint directly below the centered path bar.
-                <div className="pt-8 text-center">
-                  <p className="text-[14px] text-muted-foreground">
-                    {t('classroom.emptyFolderHint')}
-                  </p>
-                </div>
-              ) : isSearching && filteredClassrooms.length === 0 ? (
-                <div className="pt-8 pb-2 text-center text-[13px] text-muted-foreground/60">
-                  {t('classroom.searchEmpty')}
-                </div>
-              ) : (
-                <div className={mobile ? '' : 'pt-8'}>
-                  {/* Breadcrumb — shown only while searching (the folder path
-                        already lives in the centered header above). */}
-                  {isSearching && (
-                    <div className="mb-4 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setCurrentFolderId(undefined);
-                          setSearchQuery('');
-                          setSearchOpen(false);
-                        }}
-                        className="hover:text-foreground transition-colors"
-                      >
-                        {t('classroom.recentClassrooms')}
-                      </button>
-                      <ChevronRight className="size-3.5" />
-                      <span className="text-foreground font-medium">
-                        {t('classroom.searchResults')}
-                      </span>
-                      <span className="ml-1.5 text-[12px] text-muted-foreground tabular-nums">
-                        ({filteredClassrooms.length})
-                      </span>
-                    </div>
-                  )}
-
-                  {/* No entrance when the grid first appears: it takes the
-                      skeleton's place, and fading or staggering it in would
-                      flash an empty section in between. Switching views (and
-                      cards added later) still animate. */}
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={
-                        isSearching
-                          ? 'search'
-                          : currentFolderId
-                            ? `folder-${currentFolderId}`
-                            : 'root'
-                      }
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.2 }}
-                      className="home-library-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-8"
-                    >
-                      {/* Root + non-search: render folder tiles first. */}
-                      {!isSearching &&
-                        currentFolderId === undefined &&
-                        folders.map((folder, i) => (
-                          <motion.div
-                            key={folder.id}
-                            initial={{ opacity: 0, y: 16 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: i * 0.04, duration: 0.35, ease: 'easeOut' }}
-                          >
-                            <FolderCard
-                              mobile={mobile}
-                              folder={folder}
-                              courseCount={courseCountByFolder.get(folder.id) ?? 0}
-                              covers={folderCovers.get(folder.id)?.covers ?? []}
-                              coverCandidates={folderCovers.get(folder.id)?.candidates ?? []}
-                              requestThumbnail={requestThumbnail}
-                              onOpen={() => setCurrentFolderId(folder.id)}
-                              onRename={handleRenameFolder(folder)}
-                              onDelete={(mode) => confirmDeleteFolder(folder, mode)}
-                              onDropCourse={(stageId) => handleMoveCourse(stageId, folder.id)}
-                            />
-                          </motion.div>
-                        ))}
-
-                      {/* Courses still being generated, before their course exists. */}
-                      {showPendingRuns &&
-                        pendingRuns.map((run) => (
-                          <motion.div
-                            key={run.id}
-                            initial={{ opacity: 0, y: 16 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.35, ease: 'easeOut' }}
-                          >
-                            <ClassroomCard
-                              mobile={mobile}
-                              classroom={pendingRunListItem(run)}
-                              formatDate={formatDate}
-                              runStatus={courseRunStatus(run)}
-                              pendingCourse
-                              onDelete={handleDelete}
-                              onRename={handleRename}
-                              confirmingDelete={pendingDeleteId === run.id}
-                              onConfirmDelete={() => confirmDelete(run.id)}
-                              onCancelDelete={() => setPendingDeleteId(null)}
-                              onClick={() => {
-                                setHistoryOpen(false);
-                                router.push(courseRunHref(run));
-                              }}
-                            />
-                          </motion.div>
-                        ))}
-
-                      {/* Course tiles for the active view. */}
-                      {visibleClassrooms.map((classroom, i) => (
-                        <motion.div
-                          key={classroom.id}
-                          initial={{ opacity: 0, y: 16 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: i * 0.04, duration: 0.35, ease: 'easeOut' }}
-                        >
-                          <ClassroomCard
-                            mobile={mobile}
-                            classroom={classroom}
-                            cover={thumbnails[classroom.id]}
-                            requestThumbnail={requestThumbnail}
-                            formatDate={formatDate}
-                            runStatus={(() => {
-                              const run = runByStageId.get(classroom.id);
-                              return run ? courseRunStatus(run) : null;
-                            })()}
-                            onDelete={handleDelete}
-                            onRename={handleRename}
-                            confirmingDelete={pendingDeleteId === classroom.id}
-                            onConfirmDelete={() => confirmDelete(classroom.id)}
-                            onCancelDelete={() => setPendingDeleteId(null)}
-                            onClick={() => {
-                              setHistoryOpen(false);
-                              const run = runByStageId.get(classroom.id);
-                              router.push(run ? courseRunHref(run) : `/classroom/${classroom.id}`);
-                            }}
-                            overlay={
-                              <>
-                                <MoveToFolderMenu
-                                  variant={mobile ? 'items' : 'icon'}
-                                  folders={folders}
-                                  currentFolderId={classroom.folderId}
-                                  onMove={(folderId) => handleMoveCourse(classroom.id, folderId)}
-                                  onCreateAndMove={handleCreateAndMove(classroom.id)}
-                                />
-                                {/* Search view: show the owning folder as a badge. */}
-                                {!mobile && isSearching && classroom.folderId && (
-                                  <span className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-md bg-violet-500/80 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm pointer-events-none">
-                                    <Folder className="size-2.5" />
-                                    {folderNameById.get(classroom.folderId) ?? ''}
-                                  </span>
-                                )}
-                              </>
-                            }
-                          />
-                        </motion.div>
-                      ))}
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-        {/* Keep the portalled folder dialog inside the library's React tree.
-            Touch dismissal must not also reach the drawer underneath it. */}
-        <NewFolderDialog
-          open={newFolderOpen}
-          onOpenChange={(open) => {
-            setNewFolderOpen(open);
-            if (!open) setCreateAndMoveTarget(null);
-          }}
-          folders={folders}
-          onCreate={handleCreateFolder}
-          onCloseAutoFocus={(event) => {
-            if (!mobile || !historyOpen) return;
-            event.preventDefault();
-            requestAnimationFrame(() => {
-              const target =
-                newFolderButtonRef.current ??
-                document.querySelector<HTMLInputElement>('[data-testid="home-mobile-search"]');
-              target?.focus();
-            });
-          }}
-        />
-      </HomeLibrary>
+          {/* Right Wall: Ruled Lecture Register */}
+          {registerLibrary}
+        </main>
+      )}
 
       {mobile && (
         <Dialog
@@ -1933,7 +2005,18 @@ function GreetingBar({ reserveSpace = false }: { reserveSpace?: boolean }) {
   };
 
   return (
-    <div ref={containerRef} className="relative pl-4 pr-2 pt-3.5 pb-1 w-auto">
+    <div
+      ref={containerRef}
+      onKeyDown={(e) => {
+        if (open && e.key === 'Escape') {
+          e.stopPropagation();
+          setOpen(false);
+          setEditingName(false);
+          setAvatarPickerOpen(false);
+        }
+      }}
+      className="relative pl-4 pr-2 pt-3.5 pb-1 w-auto"
+    >
       <input
         ref={avatarInputRef}
         type="file"
@@ -1945,27 +2028,36 @@ function GreetingBar({ reserveSpace = false }: { reserveSpace?: boolean }) {
       {/* ── Collapsed pill (always in flow) ── */}
       {(!open || reserveSpace) && (
         <div
+          role="button"
+          tabIndex={open ? -1 : 0}
+          aria-expanded={open}
           aria-hidden={open || undefined}
           style={open ? { visibility: 'hidden', pointerEvents: 'none' } : undefined}
-          className="flex items-center gap-2.5 cursor-pointer transition-all duration-200 group rounded-full px-2.5 py-1.5 border border-border/50 text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-[0.97]"
+          className="flex items-center gap-2.5 cursor-pointer transition-all duration-200 group rounded-full px-2.5 py-1.5 border border-border/50 text-muted-foreground/70 hover:text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97]"
           onClick={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setOpen(true);
+            }
+          }}
         >
           <div className="shrink-0 relative">
-            <div className="size-8 rounded-full overflow-hidden ring-[1.5px] ring-border/30 group-hover:ring-violet-400/60 dark:group-hover:ring-violet-400/40 transition-all duration-300">
+            <div className="size-8 rounded-full overflow-hidden ring-[1.5px] ring-border/40 group-hover:ring-[#eab308]/75 transition-all duration-300">
               <img src={avatar} alt="" className="size-full object-cover" />
             </div>
-            <div className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-white dark:bg-slate-800 border border-border/40 flex items-center justify-center opacity-60 group-hover:opacity-100 transition-opacity">
-              <Pencil className="size-[7px] text-muted-foreground/70" />
+            <div className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-card border border-border/60 flex items-center justify-center opacity-70 group-hover:opacity-100 transition-opacity">
+              <Pencil className="size-[7px] text-muted-foreground" />
             </div>
           </div>
           <div className="flex-1 min-w-0">
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="leading-none select-none flex items-center gap-1">
-                  <span className="text-[13px] font-semibold text-foreground/85 group-hover:text-foreground transition-colors">
+                  <span className="text-[13px] font-semibold text-foreground/90 group-hover:text-foreground transition-colors">
                     {t('home.greetingWithName', { name: displayName })}
                   </span>
-                  <ChevronDown className="size-3 text-muted-foreground/30 group-hover:text-muted-foreground/60 transition-colors shrink-0" />
+                  <ChevronDown className="size-3 text-muted-foreground/50 group-hover:text-muted-foreground transition-colors shrink-0" />
                 </span>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={4}>
@@ -1986,7 +2078,7 @@ function GreetingBar({ reserveSpace = false }: { reserveSpace?: boolean }) {
             transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
             className="absolute left-4 top-3.5 z-50 w-64"
           >
-            <div className="rounded-2xl bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm ring-1 ring-black/[0.04] dark:ring-white/[0.06] shadow-[0_1px_8px_-2px_rgba(0,0,0,0.06)] dark:shadow-[0_1px_8px_-2px_rgba(0,0,0,0.3)] px-2.5 py-2">
+            <div className="rounded-md bg-card text-card-foreground border border-border shadow-xl px-2.5 py-2">
               {/* ── Row: avatar + name ── */}
               <div
                 className="flex items-center gap-2.5 cursor-pointer transition-all duration-200"
@@ -2004,17 +2096,17 @@ function GreetingBar({ reserveSpace = false }: { reserveSpace?: boolean }) {
                     setAvatarPickerOpen(!avatarPickerOpen);
                   }}
                 >
-                  <div className="size-8 rounded-full overflow-hidden ring-[1.5px] ring-violet-300/70 dark:ring-violet-500/40 transition-all duration-300">
+                  <div className="size-8 rounded-full overflow-hidden ring-[1.5px] ring-[#eab308]/75 transition-all duration-300">
                     <img src={avatar} alt="" className="size-full object-cover" />
                   </div>
                   <motion.div
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
-                    className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-white dark:bg-slate-800 border border-border/60 flex items-center justify-center"
+                    className="absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full bg-card border border-border flex items-center justify-center"
                   >
                     <ChevronDown
                       className={cn(
-                        'size-2 text-muted-foreground/70 transition-transform duration-200',
+                        'size-2 text-muted-foreground transition-transform duration-200',
                         avatarPickerOpen && 'rotate-180',
                       )}
                     />
@@ -2038,11 +2130,13 @@ function GreetingBar({ reserveSpace = false }: { reserveSpace?: boolean }) {
                         onBlur={commitName}
                         maxLength={20}
                         placeholder={t('profile.defaultNickname')}
-                        className="flex-1 min-w-0 h-6 bg-transparent border-b border-border/80 text-[13px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/40"
+                        className="flex-1 min-w-0 h-6 bg-transparent border-b border-border text-[13px] font-semibold text-foreground outline-none placeholder:text-muted-foreground/50"
                       />
                       <button
+                        type="button"
+                        aria-label={t('common.confirm')}
                         onClick={commitName}
-                        className="shrink-0 size-5 rounded flex items-center justify-center text-violet-500 hover:bg-violet-100 dark:hover:bg-violet-900/30"
+                        className="shrink-0 size-5 rounded flex items-center justify-center text-[#eab308] hover:bg-[#eab308]/15"
                       >
                         <Check className="size-3" />
                       </button>
@@ -2094,7 +2188,7 @@ function GreetingBar({ reserveSpace = false }: { reserveSpace?: boolean }) {
                               'size-7 rounded-full overflow-hidden bg-gray-50 dark:bg-gray-800 cursor-pointer transition-all duration-150',
                               'hover:scale-110 active:scale-95',
                               avatar === url
-                                ? 'ring-2 ring-violet-400 dark:ring-violet-500 ring-offset-0'
+                                ? 'ring-2 ring-[#eab308] ring-offset-0'
                                 : 'hover:ring-1 hover:ring-muted-foreground/30',
                             )}
                           >
@@ -2106,7 +2200,7 @@ function GreetingBar({ reserveSpace = false }: { reserveSpace?: boolean }) {
                             'size-7 rounded-full flex items-center justify-center cursor-pointer transition-all duration-150 border border-dashed',
                             'hover:scale-110 active:scale-95',
                             isCustomAvatar(avatar)
-                              ? 'ring-2 ring-violet-400 dark:ring-violet-500 ring-offset-0 border-violet-300 dark:border-violet-600 bg-violet-50 dark:bg-violet-900/30'
+                              ? 'ring-2 ring-[#eab308] ring-offset-0 border-[#eab308]/60 bg-[#eab308]/10 text-[#eab308]'
                               : 'border-muted-foreground/30 text-muted-foreground/50 hover:border-muted-foreground/50',
                           )}
                           onClick={() => avatarInputRef.current?.click()}
@@ -2158,6 +2252,7 @@ function pendingRunListItem(run: RunSnapshot): StageListItem {
 
 function ClassroomCard({
   mobile = false,
+  entryIndex,
   classroom,
   cover,
   requestThumbnail,
@@ -2173,6 +2268,7 @@ function ClassroomCard({
   onClick,
 }: {
   mobile?: boolean;
+  entryIndex?: number;
   classroom: StageListItem;
   /** The course's cover; null when it has none, undefined until loaded. */
   cover?: CourseThumbnail | null;
@@ -2244,18 +2340,22 @@ function ClassroomCard({
 
   return (
     <div
-      className={cn('home-course-card group cursor-pointer', mobile && 'home-course-card-mobile')}
-      role={mobile ? 'link' : undefined}
-      tabIndex={mobile ? 0 : undefined}
-      aria-label={mobile ? classroom.name : undefined}
+      className={cn(
+        'home-course-card group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-md',
+        mobile && 'home-course-card-mobile',
+      )}
+      role={editing || confirmingDelete ? undefined : 'link'}
+      tabIndex={editing || confirmingDelete ? undefined : 0}
+      aria-label={classroom.name}
       onKeyDown={(event) => {
         if (
-          mobile &&
           event.target === event.currentTarget &&
           event.key === 'Enter' &&
-          !confirmingDelete
-        )
+          !confirmingDelete &&
+          !editing
+        ) {
           onClick();
+        }
       }}
       onClick={confirmingDelete ? undefined : onClick}
       draggable={!mobile && !confirmingDelete && !editing && !pendingCourse}
@@ -2269,11 +2369,19 @@ function ClassroomCard({
         window.dispatchEvent(new CustomEvent('course-drag-end'));
       }}
     >
-      {/* Thumbnail — large radius, no border, subtle bg */}
+      {/* Thumbnail — architectural ledger tile */}
       <div
         ref={thumbRef}
-        className="home-course-thumbnail relative w-full aspect-[16/9] rounded-2xl bg-slate-100 dark:bg-slate-800/80 overflow-hidden transition-transform duration-200 group-hover:scale-[1.02]"
+        className="home-course-thumbnail relative w-full aspect-[16/9] rounded-md border border-border/80 bg-muted overflow-hidden transition-transform duration-200 group-hover:scale-[1.015]"
       >
+        {!mobile && entryIndex !== undefined && (
+          <span
+            aria-hidden="true"
+            className="absolute top-2 left-2 z-10 rounded-sm border border-white/15 bg-[#10211b]/88 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[#facc15] pointer-events-none"
+          >
+            {String(entryIndex).padStart(2, '0')}
+          </span>
+        )}
         {cover && (cover.kind === 'interactive' || thumbWidth > 0) ? (
           cover.kind === 'slide' ? (
             <SlideThumbnail
@@ -2294,8 +2402,8 @@ function ClassroomCard({
           <ThumbnailSkeleton />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="size-12 rounded-2xl border border-violet-200/70 bg-violet-50 dark:border-violet-800/40 dark:bg-violet-950/40 flex items-center justify-center">
-              <span className="text-xl opacity-60">📄</span>
+            <div className="size-11 rounded-md border border-border bg-card flex items-center justify-center text-muted-foreground">
+              <Presentation className="size-5" strokeWidth={1.6} />
             </div>
           </div>
         )}
@@ -2340,9 +2448,12 @@ function ClassroomCard({
               transition={{ duration: 0.15 }}
             >
               <Button
+                type="button"
                 size="icon"
                 variant="ghost"
-                className="absolute top-2 right-2 size-7 opacity-0 group-hover:opacity-100 transition-opacity bg-black/30 hover:bg-destructive/80 text-white hover:text-white backdrop-blur-sm rounded-full"
+                aria-label={t('classroom.delete')}
+                title={t('classroom.delete')}
+                className="absolute top-2 right-2 size-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity bg-black/30 hover:bg-destructive/80 text-white hover:text-white backdrop-blur-sm rounded-full"
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete(classroom.id, e);
@@ -2352,9 +2463,12 @@ function ClassroomCard({
               </Button>
               {!pendingCourse && (
                 <Button
+                  type="button"
                   size="icon"
                   variant="ghost"
-                  className="absolute top-2 right-11 size-7 opacity-0 group-hover:opacity-100 transition-opacity bg-black/30 hover:bg-black/50 text-white hover:text-white backdrop-blur-sm rounded-full"
+                  aria-label={t('classroom.rename')}
+                  title={t('classroom.rename')}
+                  className="absolute top-2 right-11 size-7 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity bg-black/30 hover:bg-black/50 text-white hover:text-white backdrop-blur-sm rounded-full"
                   onClick={startRename}
                 >
                   <Pencil className="size-3.5" />
@@ -2409,7 +2523,7 @@ function ClassroomCard({
         {runStatus ? (
           <CourseRunStatusLabel status={runStatus} />
         ) : (
-          <span className="shrink-0 inline-flex items-center rounded-full bg-violet-100 dark:bg-violet-900/30 px-2 py-0.5 text-[11px] font-medium text-violet-600 dark:text-violet-400">
+          <span className="shrink-0 inline-flex items-center rounded-sm border border-border bg-muted px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-muted-foreground">
             {classroom.sceneCount} {t('classroom.slides')} · {formatDate(classroom.updatedAt)}
           </span>
         )}
@@ -2431,7 +2545,7 @@ function ClassroomCard({
               onBlur={commitRename}
               maxLength={100}
               placeholder={t('classroom.renamePlaceholder')}
-              className="w-full bg-transparent border-b border-violet-400/60 text-[15px] font-medium text-foreground/90 outline-none placeholder:text-muted-foreground/40"
+              className="w-full bg-transparent border-b border-primary text-[15px] font-medium text-foreground/90 outline-none placeholder:text-muted-foreground/40"
             />
           </div>
         ) : (

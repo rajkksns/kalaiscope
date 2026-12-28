@@ -61,7 +61,7 @@ test.describe('Home library skeleton', () => {
     const release = await holdLibrary(page);
     await page.goto('/');
     await expect(skeleton(page)).toBeVisible();
-    await expect(skeleton(page).locator('[data-skeleton-tile]')).toHaveCount(8);
+    await expect(skeleton(page).locator('[data-skeleton-tile]')).toHaveCount(4);
     const tile = (await skeleton(page).locator('[data-skeleton-tile]').first().boundingBox())!;
 
     await release();
@@ -72,7 +72,7 @@ test.describe('Home library skeleton', () => {
     // The first tile of the loaded grid has the skeleton tile's footprint
     // (measured once the cards' entrance has finished).
     const firstCard = page
-      .locator('.grid.gap-x-5.gap-y-8 > div')
+      .locator('.home-library-grid > div')
       .first()
       .locator('.group.cursor-pointer');
     await expect

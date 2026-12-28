@@ -86,7 +86,15 @@ export function AccessCodeGuard({ children }: { children: ReactNode }) {
           }}
         />
       )}
-      <Fragment key={grantedCount}>{children}</Fragment>
+      <div
+        ref={(el) => {
+          if (el) el.inert = needsAuth;
+        }}
+        aria-hidden={needsAuth || undefined}
+        className="min-h-[100dvh] w-full"
+      >
+        <Fragment key={grantedCount}>{children}</Fragment>
+      </div>
     </AccessCodeGateContext.Provider>
   );
 }

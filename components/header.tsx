@@ -98,8 +98,8 @@ export function Header({
             <div className="flex items-center gap-2.5 min-w-0">
               <KalaiScopeMark className="size-6 hidden sm:block" />
               <div className="flex flex-col min-w-0">
-                <span className="text-[11px] font-medium text-muted-foreground truncate">
-                  {courseName}
+                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground truncate">
+                  {t('stage.currentScene')} · {courseName}
                 </span>
                 <h1
                   style={{ fontFamily: "var(--font-display, 'Source Serif 4', Georgia, serif)" }}

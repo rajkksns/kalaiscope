@@ -5,11 +5,11 @@ import { useI18n } from '@/lib/hooks/use-i18n';
 import { ThumbnailSkeleton } from './thumbnail-skeleton';
 
 /** Tiles in the skeleton: two rows of the widest grid. */
-const SKELETON_FOLDERS = 2;
-const SKELETON_COURSES = 6;
+const SKELETON_FOLDERS = 1;
+const SKELETON_COURSES = 3;
 
 /** The pulse the course cards use while their thumbnail loads. */
-const PULSE = 'animate-pulse bg-slate-200/70 dark:bg-slate-700/50';
+const PULSE = 'animate-pulse bg-muted';
 
 /**
  * Placeholder for the home library while its course and folder lists load.
@@ -22,8 +22,8 @@ const PULSE = 'animate-pulse bg-slate-200/70 dark:bg-slate-700/50';
 export function LibrarySkeleton() {
   const { t } = useI18n();
   return (
-    <div className="pt-8" role="status" aria-label={t('common.loading')} data-library-skeleton>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-8">
+    <div role="status" aria-label={t('common.loading')} data-library-skeleton>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3.5">
         {Array.from({ length: SKELETON_FOLDERS }, (_, i) => (
           <SkeletonTile key={`folder-${i}`} folder />
         ))}
@@ -38,25 +38,23 @@ export function LibrarySkeleton() {
 function SkeletonTile({ folder = false }: { folder?: boolean }) {
   return (
     <div aria-hidden data-skeleton-tile={folder ? 'folder' : 'course'}>
-      <div className="relative w-full aspect-[16/9] rounded-2xl bg-slate-100 dark:bg-slate-800/80 overflow-hidden">
+      <div className="relative w-full aspect-[16/9] rounded-md border border-border/60 bg-muted overflow-hidden">
         {folder ? (
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className={`size-14 rounded-2xl ${PULSE}`} />
+            <div className={`size-12 rounded-md ${PULSE}`} />
           </div>
         ) : (
           <ThumbnailSkeleton />
         )}
       </div>
       <div className="mt-2.5 px-1 flex items-center gap-2">
-        {/* Same type styles as the real badge and title, with transparent
-            text, so the row is exactly as tall as a loaded card's. */}
         <span
-          className={`shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium text-transparent select-none ${PULSE}`}
+          className={`inline-flex w-20 items-center rounded-sm px-2 py-0.5 font-mono text-[10px] font-medium text-transparent select-none ${PULSE}`}
         >
-          00 · 00/00
+          00 · 00
         </span>
         <p className="font-medium text-[15px] min-w-0 flex-1 text-transparent select-none">
-          <span className={`inline-block w-3/4 rounded-md ${PULSE}`}>&nbsp;</span>
+          <span className={`inline-block w-3/4 rounded-sm ${PULSE}`}>&nbsp;</span>
         </p>
       </div>
     </div>

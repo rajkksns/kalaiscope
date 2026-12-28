@@ -49,8 +49,8 @@ export function CourseRunStatusLabel({ status }: { readonly status: CourseRunSta
       className={cn(
         'shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium',
         status.kind === 'paused'
-          ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-          : 'bg-violet-100 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400',
+          ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/35 dark:text-amber-300'
+          : 'bg-[#123e33]/12 text-[#123e33] dark:bg-[#2dd4bf]/15 dark:text-[#2dd4bf]',
       )}
       data-testid="course-run-status"
     >

@@ -23,7 +23,7 @@ export function HomeLibrary({
     return (
       <div
         data-testid="home-library-inline"
-        className="home-library-inline relative z-10 mt-10 w-full max-w-6xl flex flex-col items-center"
+        className="home-library-inline relative z-10 w-full lg:col-span-5 flex flex-col"
       >
         {children}
       </div>

@@ -41,8 +41,8 @@ import './slide-fonts';
 
 /**
  * Applies the dark theme before the first paint when explicitly enabled.
- * First-time visitors (no stored theme) default to Chalk Vellum light so the
- * initial SSR/client frame matches the Optical Lecture Studio palette, while
+ * First-time visitors (no stored theme) default to Morning Hall light so the
+ * initial SSR/client frame matches KalaiScope's Lecture Room palette, while
  * explicit `'dark'` or `'system'` preferences apply dark mode when active. Keep
  * in step with `lib/hooks/use-theme.tsx`.
  */

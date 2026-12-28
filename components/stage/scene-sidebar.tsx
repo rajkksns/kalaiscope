@@ -9,7 +9,6 @@ import {
   Globe,
   AlertCircle,
   RefreshCw,
-  Trophy,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SlideThumbnail } from '@/components/slide-renderer/SlideThumbnail';
@@ -86,6 +85,9 @@ export function SceneSidebar({
             <div
               key={scene.id}
               data-testid="scene-item"
+              role="button"
+              tabIndex={0}
+              aria-current={isActive ? 'step' : undefined}
               onClick={() => {
                 if (onSceneSelect) {
                   onSceneSelect(scene.id);
@@ -93,10 +95,20 @@ export function SceneSidebar({
                   setCurrentSceneId(scene.id);
                 }
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (onSceneSelect) {
+                    onSceneSelect(scene.id);
+                  } else {
+                    setCurrentSceneId(scene.id);
+                  }
+                }
+              }}
               className={cn(
-                'group relative rounded-lg transition-all duration-200 cursor-pointer flex flex-col gap-1 p-1.5',
+                'group relative rounded-lg transition-all duration-200 cursor-pointer flex flex-col gap-1 p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
                 isActive
-                  ? 'bg-purple-50 dark:bg-purple-900/20 ring-1 ring-purple-200 dark:ring-purple-700'
+                  ? 'bg-[#123e33]/10 dark:bg-[#eab308]/12 ring-1 ring-[#123e33]/30 dark:ring-[#eab308]/45'
                   : 'hover:bg-gray-50/80 dark:hover:bg-gray-800/50',
               )}
             >
@@ -107,7 +119,7 @@ export function SceneSidebar({
                     className={cn(
                       'text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shrink-0',
                       isActive
-                        ? 'bg-purple-600 dark:bg-purple-500 text-white shadow-sm shadow-purple-500/30'
+                        ? 'bg-[#123e33] dark:bg-[#eab308] text-white dark:text-[#101915] shadow-sm shadow-black/15'
                         : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400',
                     )}
                   >
@@ -118,7 +130,7 @@ export function SceneSidebar({
                     className={cn(
                       'text-xs font-bold truncate transition-colors',
                       isActive
-                        ? 'text-purple-700 dark:text-purple-300'
+                        ? 'text-[#123e33] dark:text-[#facc15]'
                         : 'text-gray-600 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-gray-100',
                     )}
                   >
@@ -251,9 +263,9 @@ export function SceneSidebar({
                   {isSlide && (
                     <div
                       className={cn(
-                        'absolute inset-0 bg-purple-500/0 transition-colors',
+                        'absolute inset-0 bg-[#123e33]/0 transition-colors',
                         isActive
-                          ? 'bg-purple-500/0'
+                          ? 'bg-[#123e33]/0'
                           : 'group-hover:bg-black/5 dark:group-hover:bg-white/5',
                       )}
                     />
@@ -277,6 +289,9 @@ export function SceneSidebar({
             return (
               <div
                 key={`generating-${outline.id}`}
+                role={isFailed ? undefined : 'button'}
+                tabIndex={isFailed ? -1 : 0}
+                aria-current={isActive && !isFailed ? 'step' : undefined}
                 onClick={() => {
                   if (isFailed) return;
                   if (onSceneSelect) {
@@ -285,15 +300,25 @@ export function SceneSidebar({
                     setCurrentSceneId(PENDING_SCENE_ID);
                   }
                 }}
+                onKeyDown={(e) => {
+                  if (!isFailed && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    if (onSceneSelect) {
+                      onSceneSelect(PENDING_SCENE_ID);
+                    } else {
+                      setCurrentSceneId(PENDING_SCENE_ID);
+                    }
+                  }
+                }}
                 className={cn(
-                  'group relative rounded-lg flex flex-col gap-1 p-1.5 transition-all duration-200',
+                  'group relative rounded-lg flex flex-col gap-1 p-1.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
                   isFailed
                     ? 'opacity-100 cursor-default'
                     : 'cursor-pointer hover:bg-gray-50/80 dark:hover:bg-gray-800/50',
                   !isFailed && !isActive && 'opacity-60',
                   isActive &&
                     !isFailed &&
-                    'bg-purple-50 dark:bg-purple-900/20 ring-1 ring-purple-200 dark:ring-purple-700 opacity-100',
+                    'bg-[#123e33]/10 dark:bg-[#eab308]/12 ring-1 ring-[#123e33]/30 dark:ring-[#eab308]/45 opacity-100',
                 )}
               >
                 {/* Scene Header */}
@@ -303,7 +328,7 @@ export function SceneSidebar({
                       className={cn(
                         'text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shrink-0',
                         isActive && !isFailed
-                          ? 'bg-purple-600 dark:bg-purple-500 text-white shadow-sm shadow-purple-500/30'
+                          ? 'bg-[#123e33] dark:bg-[#eab308] text-white dark:text-[#101915] shadow-sm shadow-black/15'
                           : 'bg-gray-100 dark:bg-gray-700 text-gray-400 dark:text-gray-500',
                       )}
                     >
@@ -313,7 +338,7 @@ export function SceneSidebar({
                       className={cn(
                         'text-xs font-bold truncate transition-colors',
                         isActive && !isFailed
-                          ? 'text-purple-700 dark:text-purple-300'
+                          ? 'text-[#123e33] dark:text-[#facc15]'
                           : isFailed
                             ? 'text-gray-700 dark:text-gray-200'
                             : 'text-gray-400 dark:text-gray-500',
