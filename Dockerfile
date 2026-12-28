@@ -1,8 +1,8 @@
 FROM node:22-alpine
 WORKDIR /app
 
-ARG RELEASE_TAG=v1.6.5
-ARG TARBALL_SHA256=9f95c03db8d1c0be2a7bc6f5f066d44bfbf847ae8f766660e42b1ad14b482755
+ARG RELEASE_TAG=v1.6.6
+ARG TARBALL_SHA256=80100b71075731486249dadbfe08c259899e08dd4cb20c9e971fe9325575b21d
 ENV KALAISCOPE_RELEASE=${RELEASE_TAG}
 
 RUN apk add --no-cache libc6-compat cairo pango jpeg giflib librsvg ttf-dejavu fontconfig curl tar && \
@@ -26,7 +26,8 @@ ENV NODE_ENV=production \
     OPENMAIC_ENABLE_PI_NATIVE_CHILD_RUNTIME=true \
     OPENMAIC_ENABLE_PI_NATIVE_CHILD_SPOTLIGHT=true \
     OPENMAIC_PBL_V3_WHITEBOARD=true \
-    PARALLEL_SCENE_CONCURRENCY=2
+    PARALLEL_SCENE_CONCURRENCY=2 \
+    PG_POOL_MAX=4
 
 EXPOSE 10000
 CMD ["node", "--experimental-async-context-frame", "--max-old-space-size=384", "server.js"]
