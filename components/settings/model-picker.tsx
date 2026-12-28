@@ -401,10 +401,11 @@ export function ModelPicker({
     >
       <PopoverTrigger asChild>
         <button
+          type="button"
           disabled={disabled}
           aria-label={ariaLabel}
           className={cn(
-            'inline-flex min-w-0 items-center gap-1.5 text-[11px] font-medium transition-colors',
+            'inline-flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-foreground transition-colors',
             'hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
             'disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:bg-muted/60',
             triggerBase,

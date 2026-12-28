@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,7 +30,8 @@ import {
   defaultPersistencePool,
 } from '@/lib/persistence/server-provider';
 import { useSettingsStore } from '@/lib/store/settings';
-import { makeView } from '../model-settings/fixtures';
+import { modelSettingsViewFor } from '../helpers/model-settings-view';
+import { makeView, workspaceProvider } from '../model-settings/fixtures';
 
 let root: Root | undefined;
 
@@ -101,6 +104,17 @@ describe('KalaiScope lecture-room UI and pool sizing', () => {
   });
 
   it('renders the chalkboard wall and ruled register on desktop and handles depth + starter prompts', async () => {
+    const target = { registryId: 'acme', providerId: 'acme', modelId: 'acme-large' };
+    modelSettingsClient.adopt({
+      ...makeView({ providers: [workspaceProvider('acme')] }),
+      slots: modelSettingsViewFor({
+        llm: target,
+        'course.outline': target,
+        'course.content.slide': target,
+        'course.actions': target,
+      }).slots,
+    });
+
     const host = await mount(
       createElement(ClassicHomePage, { maxDocumentBytes: 50 * 1024 * 1024 }),
     );
@@ -135,6 +149,13 @@ describe('KalaiScope lecture-room UI and pool sizing', () => {
     expect(textarea!.value.trim().length).toBeGreaterThan(0);
 
     expect(document.body.innerHTML).not.toContain('bg-violet-100');
+
+    const modelTrigger = chalkboard!.querySelector<HTMLButtonElement>('[aria-label*=" / "]');
+    expect(modelTrigger).not.toBeNull();
+    expect(modelTrigger!.className).toContain('text-foreground');
+
+    const globalsCss = readFileSync(path.join(process.cwd(), 'app/globals.css'), 'utf8');
+    expect(globalsCss).toMatch(/\.ks-chalkboard\s*\{[\s\S]*?color:\s*var\(--foreground\);/);
   });
 
   it('honors positive integer PG_POOL_MAX while preserving default pg pool size when unset', async () => {

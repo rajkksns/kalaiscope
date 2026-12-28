@@ -195,6 +195,8 @@
   --input: #274439;
   --ring: #eab308;
   background-color: #10211b;
+  color: var(--foreground);
+  color-scheme: dark;
   position: relative;
 }
 
