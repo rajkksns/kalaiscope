@@ -51,6 +51,14 @@ This repository includes a one-click [`render.yaml`](./render.yaml) Blueprint an
 
 To rebuild the precompiled `v1.6.3` standalone tarball from updated source, trigger the manual **Build Precompiled KalaiScope Standalone Bundle** workflow (`.github/workflows/build-release.yml`).
 
+### Runtime & Deployment Summary
+
+| Component | Configuration |
+| :--- | :--- |
+| Live Cloud Endpoint | `https://kalaiscope-h7a3.onrender.com` |
+| Container Target | Alpine Next.js standalone (`kalaiscope-standalone-alpine.tar.gz`) |
+| LLM & Persistence | Google Gemini (`gemini-3.5-flash` / `gemini-3.5-flash-lite`) + PostgreSQL (`DATABASE_URL`) |
+
 ---
 
 ## Attribution & License
